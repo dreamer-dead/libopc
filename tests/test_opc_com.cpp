@@ -16,6 +16,7 @@
 #include "opc_group.hpp"
 #include "opc_host.hpp"
 #include "opc_item.hpp"
+#include "opc_local_host.hpp"
 #include "opc_remote_host.hpp"
 #include "opc_server.hpp"
 
@@ -504,6 +505,48 @@ TEST(RemoteHostTest, TypeTraitsAndInvalidHostNameGuard)
 	catch (const opc::opc_exception& ex)
 	{
 		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+}
+
+TEST(LocalHostTest, TypeTraitsAndGuards)
+{
+	static_assert(std::is_default_constructible_v<opc::local_host>);
+	static_assert(!std::is_copy_constructible_v<opc::local_host>);
+	static_assert(!std::is_copy_assignable_v<opc::local_host>);
+	static_assert(!std::is_move_constructible_v<opc::local_host>);
+	static_assert(!std::is_move_assignable_v<opc::local_host>);
+
+	opc::local_host host;
+	EXPECT_EQ(host.connect(L"NonExistent.OpcServer", opc::DA_10), nullptr);
+
+	try
+	{
+		host.connect(nullptr, opc::DA_20);
+		FAIL() << "Expected opc_exception on null server name";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+
+	try
+	{
+		host.connect(L"", opc::DA_20);
+		FAIL() << "Expected opc_exception on empty server name";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+
+	try
+	{
+		host.connect(L"NonExistent.OpcServer", opc::DA_20);
+		FAIL() << "Expected opc_exception when server is not registered";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), REGDB_E_CLASSNOTREG);
 	}
 }
 

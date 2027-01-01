@@ -21,6 +21,11 @@ namespace opc
 
 	void local_host::get_clsid(const CATID& cat_id, LPCOLESTR server_name, CLSID& server_id)
 	{
+		if (server_name == nullptr || *server_name == L'\0')
+		{
+			throw opc_exception(E_INVALIDARG, OLESTR("Invalid server name"));
+		}
+
 		DWPRINT(L"get_clsid( %s )\n", server_name);
 
 		CATID Implist[1] = {cat_id};
@@ -28,7 +33,7 @@ namespace opc
 		HRESULT result = root_->EnumClassesOfCategories(1, Implist, 0, nullptr, &iEnum);
 		if (FAILED(result))
 		{
-			throw opc_exception(result, OLESTR("Failed to get enum for categeories"));
+			throw opc_exception(result, OLESTR("Failed to get enum for categories"));
 		}
 
 		GUID glist{};
@@ -51,6 +56,8 @@ namespace opc
 				return;
 			}
 		}
+
+		throw opc_exception(REGDB_E_CLASSNOTREG, OLESTR("OPC server not found"));
 	}
 
 	std::unique_ptr<da_server> local_host::connect_to(const CLSID& clsid)
