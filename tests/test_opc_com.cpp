@@ -662,9 +662,7 @@ TEST(DataCallbackTest, EnableCallbackUnkAdvisesAndUnadvises)
 
     EXPECT_THROW(grp->enable_callback_unk(nullptr), opc::opc_exception);
 
-    ATL::CComPtr<IOPCDataCallback> cb;
-    cb.Attach(new opc::data_callback(*grp));
-    cb->AddRef(); // Ensure initial refcount is 1 (data_callback starts at m_dwRef == 0).
+    ATL::CComPtr<IOPCDataCallback> cb(new opc::data_callback(*grp));
 
     ASSERT_NO_THROW(grp->enable_callback_unk(static_cast<IUnknown*>(cb.p)));
 
