@@ -1,0 +1,68 @@
+cmake_minimum_required(VERSION 3.20)
+
+project(libopc LANGUAGES C CXX)
+
+if(NOT WIN32)
+    message(FATAL_ERROR "libopc is a Win32/COM library and can only be built on Windows.")
+endif()
+
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+    message(FATAL_ERROR
+        "libopc currently targets 32-bit Windows (Win32/x86) due to Win32 MIDL stubs and 32-bit OPCHANDLE. "
+        "Configure CMake with '-A Win32'."
+    )
+endif()
+
+option(LIBOPC_BUILD_TESTS "Build libopc unit tests" ON)
+
+add_library(libopc STATIC
+    src/opc/opccomn_i.c
+    src/opc/opcda_i.c
+    src/opc/OpcEnum_i.c
+    src/opc_client.cpp
+    src/opc_data_callback.cpp
+    src/opc_exception.cpp
+    src/opc_group.cpp
+    src/opc_host.cpp
+    src/opc_item.cpp
+    src/opc_local_host.cpp
+    src/opc_remote_host.cpp
+    src/opc_server.cpp
+)
+
+target_include_directories(libopc
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_compile_definitions(libopc
+    PUBLIC
+        _WIN32_DCOM
+    PRIVATE
+        _LIB
+)
+
+target_compile_features(libopc PUBLIC cxx_std_17)
+
+if(MSVC)
+    target_compile_options(libopc PRIVATE /W3)
+endif()
+
+target_link_libraries(libopc
+    PUBLIC
+        ole32
+        oleaut32
+        user32
+        advapi32
+)
+
+set_target_properties(libopc PROPERTIES
+    DEBUG_POSTFIX "d"
+)
+
+if(LIBOPC_BUILD_TESTS)
+    include(CTest)
+    if(BUILD_TESTING)
+        add_subdirectory(tests)
+    endif()
+endif()
