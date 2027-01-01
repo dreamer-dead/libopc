@@ -1,3 +1,6 @@
+#include <memory>
+#include <utility>
+
 #include <atlbase.h>
 
 #include "OPC/OpcEnum.h"
@@ -107,7 +110,7 @@ namespace opc
 		}
 	}
 
-	da_server* remote_host::connect_to(const CLSID& clsid)
+	std::unique_ptr<da_server> remote_host::connect_to(const CLSID& clsid)
 	{
 		ATL::CComPtr<IUnknown> unknown_ptr;
 		detail::make_remote_object(host_name_.c_str(), clsid, IID_IUnknown, (void**)&unknown_ptr);
@@ -119,6 +122,6 @@ namespace opc
 			throw opc_exception(result, OLESTR("Failed to obtain IID_IOPCServer interface from server"));
 		}
 
-		return new opc::da_server(server_ptr);
+		return std::make_unique<opc::da_server>(std::move(server_ptr));
 	}
 } // namespace opc

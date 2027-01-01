@@ -9,8 +9,9 @@
 #ifndef OPC_GROUP_HPP
 #define OPC_GROUP_HPP
 
-#include <string>
 #include <list>
+#include <memory>
+#include <string>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -55,8 +56,8 @@ namespace opc
 		IOPCSyncIO* sync_io() const { return sync_io_; }
 
 		std::wstring name_;
-		IOPCServer* server_ptr_ = nullptr;
-		std::list<item*> items_;
+		ATL::CComPtr<IOPCServer> server_ptr_;
+		std::list<std::unique_ptr<item>> items_;
 		item_data_changed* data_changed_ptr_ = nullptr;
 
 		// OPC

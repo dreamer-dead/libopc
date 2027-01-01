@@ -21,7 +21,7 @@ namespace opc
 
 	protected:
 		// host_base<ICatInformation> overrides:
-		da_server* connect_to(const CLSID& clsid) final;
+		std::unique_ptr<da_server> connect_to(const CLSID& clsid) final;
 		void get_clsid(const CATID& cat_id, LPCOLESTR server_name, CLSID& server_id) final;
 
 	private:

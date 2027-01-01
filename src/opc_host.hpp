@@ -9,6 +9,8 @@
 #ifndef OPC_HOST_HPP
 #define OPC_HOST_HPP
 
+#include <memory>
+
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -16,11 +18,10 @@
 #include <atlbase.h>
 
 #include "OPC/opcda.h"
+#include "opc_server.hpp"
 
 namespace opc
 {
-	class da_server;
-
 	enum DA_VERSION
 	{
 		DA_10 = 10,
@@ -31,21 +32,21 @@ namespace opc
 	struct host
 	{
 		virtual ~host() = default;
-		virtual da_server* connect(LPCOLESTR server_name, DA_VERSION version) = 0;
+		virtual std::unique_ptr<da_server> connect(LPCOLESTR server_name, DA_VERSION version) = 0;
 	};
 
-	host* make_local_host();
-	host* make_host(LPCOLESTR address);
+	std::unique_ptr<host> make_local_host();
+	std::unique_ptr<host> make_host(LPCOLESTR address);
 
 	template <typename T>
 	struct host_base : host
 	{
 	protected:
-		virtual da_server* connect_to(const CLSID& clsid) = 0;
+		virtual std::unique_ptr<da_server> connect_to(const CLSID& clsid) = 0;
 
 		virtual void get_clsid(const CATID& cat_id, LPCOLESTR server_name, CLSID& clsid) = 0;
 
-		da_server* connect(LPCOLESTR server_name, DA_VERSION version) override
+		std::unique_ptr<da_server> connect(LPCOLESTR server_name, DA_VERSION version) override
 		{
 			CLSID server_id;
 

@@ -1,3 +1,6 @@
+#include <memory>
+#include <utility>
+
 #include "opc_exception.hpp"
 #include "opc_local_host.hpp"
 #include "opc_log.hpp"
@@ -50,7 +53,7 @@ namespace opc
 		}
 	}
 
-	da_server* local_host::connect_to(const CLSID& clsid)
+	std::unique_ptr<da_server> local_host::connect_to(const CLSID& clsid)
 	{
 		ATL::CComPtr<IClassFactory> class_factory_ptr;
 		HRESULT result =
@@ -74,6 +77,6 @@ namespace opc
 			throw opc_exception(result, OLESTR("Failed obtain IID_IOPCServer interface from server"));
 		}
 
-		return new opc::da_server(server_ptr);
+		return std::make_unique<opc::da_server>(std::move(server_ptr));
 	}
 } // namespace opc

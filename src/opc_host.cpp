@@ -1,5 +1,6 @@
-#include <string>
 #include <algorithm>
+#include <memory>
+#include <string>
 
 #include "opc_host.hpp"
 #include "opc_remote_host.hpp"
@@ -7,7 +8,7 @@
 
 namespace opc
 {
-	host* make_host(LPCOLESTR address)
+	std::unique_ptr<host> make_host(LPCOLESTR address)
 	{
 		std::basic_string<OLECHAR> addr(address);
 		std::transform(addr.begin(), addr.end(), addr.begin(), &::tolower);
@@ -18,11 +19,11 @@ namespace opc
 		}
 
 		// remote host
-		return new remote_host(address);
+		return std::make_unique<remote_host>(address);
 	}
 
-	host* make_local_host()
+	std::unique_ptr<host> make_local_host()
 	{
-		return new local_host();
+		return std::make_unique<local_host>();
 	}
 } // namespace opc

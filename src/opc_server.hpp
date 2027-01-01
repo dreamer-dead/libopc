@@ -9,6 +9,8 @@
 #ifndef OPC_SERVER_HPP
 #define OPC_SERVER_HPP
 
+#include <memory>
+
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -52,7 +54,7 @@ namespace opc
 
 		void get_status(status& stat) const;
 
-		group* add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT dead_band);
+		std::unique_ptr<group> add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT dead_band);
 
 	private:
 		ATL::CComPtr<IOPCServer> opc_server_;
