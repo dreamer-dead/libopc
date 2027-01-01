@@ -20,7 +20,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure CMake
         run: cmake -S . -B build-ci -A Win32 -DLIBOPC_BUILD_TESTS=ON
@@ -32,7 +32,7 @@ jobs:
         run: ctest --test-dir build-ci --build-config ${{ matrix.build_type }} --output-on-failure --verbose
 
       - name: Upload static library artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: libopc-win32-${{ matrix.build_type }}
           path: build-ci/${{ matrix.build_type }}/libopc*.lib
