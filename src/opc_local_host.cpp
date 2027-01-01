@@ -30,7 +30,7 @@ namespace opc
 
 		GUID glist{};
 		ULONG actual = 0;
-		while ((result = iEnum->Next(1, &glist, &actual)) == S_OK)
+		while (iEnum->Next(1, &glist, &actual) == S_OK)
 		{
 			cotask_holder<OLECHAR> progID;
 
