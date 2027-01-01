@@ -1,0 +1,221 @@
+#include <gtest/gtest.h>
+
+#include <cstring>
+#include <string>
+
+#include "opc_exception.hpp"
+#include "opc_item.hpp"
+#include "opc_memory.hpp"
+#include "utils/encode.hpp"
+
+namespace
+{
+class MockMalloc final : public IMalloc
+{
+public:
+    ULONG free_count = 0;
+    void* last_freed = nullptr;
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppv) override
+    {
+        if (!ppv)
+        {
+            return E_POINTER;
+        }
+        if (riid == IID_IUnknown || riid == IID_IMalloc)
+        {
+            *ppv = static_cast<IMalloc*>(this);
+            AddRef();
+            return S_OK;
+        }
+        *ppv = nullptr;
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+
+    void* STDMETHODCALLTYPE Alloc(SIZE_T cb) override { return ::operator new(cb); }
+    void* STDMETHODCALLTYPE Realloc(void* /*pv*/, SIZE_T /*cb*/) override { return nullptr; }
+
+    void STDMETHODCALLTYPE Free(void* pv) override
+    {
+        ++free_count;
+        last_freed = pv;
+        ::operator delete(pv);
+    }
+
+    SIZE_T STDMETHODCALLTYPE GetSize(void* /*pv*/) override { return static_cast<SIZE_T>(-1); }
+    int STDMETHODCALLTYPE DidAlloc(void* /*pv*/) override { return -1; }
+    void STDMETHODCALLTYPE HeapMinimize() override {}
+};
+} // namespace
+
+TEST(EncodeTest, IdentityConversions)
+{
+    EXPECT_EQ((utils::encode<char, char>("hello")), "hello");
+    EXPECT_EQ((utils::encode<wchar_t, wchar_t>(L"world")), L"world");
+}
+
+TEST(EncodeTest, NarrowAndWidenRoundTrip)
+{
+    const std::string narrow = "OPC.Server.1";
+    const std::wstring wide = utils::encode<wchar_t>(narrow);
+    EXPECT_EQ(wide, L"OPC.Server.1");
+    EXPECT_EQ(utils::encode<char>(wide), narrow);
+}
+
+TEST(EncodeTest, EmptyStrings)
+{
+    EXPECT_EQ(utils::encode<wchar_t>(std::string()), L"");
+    EXPECT_EQ(utils::encode<char>(std::wstring()), "");
+}
+
+TEST(ExceptionTest, ConstructedFromHResultOnly)
+{
+    const opc::opc_exception ex(E_ACCESSDENIED);
+    EXPECT_EQ(ex.error_code(), E_ACCESSDENIED);
+    EXPECT_STREQ(ex.what(), "opc_exception");
+
+    const std::wstring msg(ex.ole_what());
+    EXPECT_NE(msg.find(L"HRESULT = 0x80070005"), std::wstring::npos);
+}
+
+TEST(ExceptionTest, ConstructedFromMessageOnly)
+{
+    const opc::opc_exception ex(OLESTR("custom failure"));
+    EXPECT_EQ(ex.error_code(), E_FAIL);
+    EXPECT_STREQ(ex.ole_what(), L"custom failure");
+}
+
+TEST(ExceptionTest, ConstructedFromHResultAndMessage)
+{
+    const opc::opc_exception ex(E_INVALIDARG, OLESTR("bad argument"));
+    EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+
+    const std::wstring msg(ex.ole_what());
+    EXPECT_NE(msg.find(L"0x80070057"), std::wstring::npos);
+    EXPECT_NE(msg.find(L"bad argument"), std::wstring::npos);
+}
+
+TEST(ExceptionTest, CopyConstructionPreservesState)
+{
+    const opc::opc_exception original(E_OUTOFMEMORY, OLESTR("oom"));
+    const opc::opc_exception copy(original);
+    EXPECT_EQ(copy.error_code(), original.error_code());
+    EXPECT_STREQ(copy.ole_what(), original.ole_what());
+}
+
+TEST(MemoryTest, CotaskHolderManagesAllocation)
+{
+    DWORD* raw = static_cast<DWORD*>(::CoTaskMemAlloc(sizeof(DWORD) * 3));
+    ASSERT_NE(raw, nullptr);
+    raw[0] = 10;
+    raw[1] = 20;
+    raw[2] = 30;
+
+    opc::cotask_holder<DWORD> holder(raw);
+    EXPECT_EQ(holder.get(), raw);
+    EXPECT_EQ(holder[0], 10u);
+    EXPECT_EQ(holder[1], 20u);
+    EXPECT_EQ(holder[2], 30u);
+}
+
+TEST(MemoryTest, CotaskHolderDefaultAndAddr)
+{
+    opc::cotask_holder<wchar_t> holder;
+    EXPECT_EQ(holder.get(), nullptr);
+
+    *holder.addr() = static_cast<wchar_t*>(::CoTaskMemAlloc(sizeof(wchar_t) * 4));
+    ASSERT_NE(holder.get(), nullptr);
+    std::memcpy(holder.get(), L"opc", sizeof(wchar_t) * 4);
+    EXPECT_STREQ(holder.get(), L"opc");
+}
+
+TEST(MemoryTest, MemoryHolderFreesViaManager)
+{
+    MockMalloc mock_malloc;
+    opc::memory_manager mgr(&mock_malloc);
+
+    void* expected_ptr = nullptr;
+    {
+        int* raw = static_cast<int*>(mock_malloc.Alloc(sizeof(int) * 2));
+        raw[0] = 42;
+        raw[1] = 99;
+        expected_ptr = raw;
+
+        opc::memory_holder<int> holder(mgr, raw);
+        EXPECT_EQ(holder.get(), raw);
+        EXPECT_EQ(holder[0], 42);
+        EXPECT_EQ(holder[1], 99);
+        EXPECT_EQ(mock_malloc.free_count, 0u);
+    }
+
+    EXPECT_EQ(mock_malloc.free_count, 1u);
+    EXPECT_EQ(mock_malloc.last_freed, expected_ptr);
+}
+
+TEST(MemoryTest, MemoryHolderNullDoesNotFree)
+{
+    MockMalloc mock_malloc;
+    opc::memory_manager mgr(&mock_malloc);
+    {
+        opc::memory_holder<int> holder(mgr);
+        EXPECT_EQ(holder.get(), nullptr);
+    }
+    EXPECT_EQ(mock_malloc.free_count, 0u);
+}
+
+TEST(ItemDataTest, DefaultAndErrorConstructors)
+{
+    opc::item::data empty;
+    EXPECT_EQ(empty.vDataValue.vt, VT_EMPTY);
+
+    opc::item::data err_data(E_FAIL);
+    EXPECT_EQ(err_data.vDataValue.vt, VT_EMPTY);
+    EXPECT_EQ(err_data.error, E_FAIL);
+}
+
+TEST(ItemDataTest, CopiesVariantAndMetadata)
+{
+    FILETIME ft{};
+    ft.dwLowDateTime = 12345;
+    ft.dwHighDateTime = 67890;
+
+    VARIANT src;
+    VariantInit(&src);
+    src.vt = VT_BSTR;
+    src.bstrVal = SysAllocString(L"sensor_ok");
+
+    opc::item::data data(ft, OPC_QUALITY_GOOD, src, S_OK);
+    VariantClear(&src);
+
+    EXPECT_EQ(data.ftTimeStamp.dwLowDateTime, 12345u);
+    EXPECT_EQ(data.ftTimeStamp.dwHighDateTime, 67890u);
+    EXPECT_EQ(data.wQuality, OPC_QUALITY_GOOD);
+    EXPECT_EQ(data.error, S_OK);
+    ASSERT_EQ(data.vDataValue.vt, VT_BSTR);
+    EXPECT_STREQ(data.vDataValue.bstrVal, L"sensor_ok");
+}
+
+TEST(ItemDataTest, SetFromOpcItemState)
+{
+    OPCITEMSTATE state{};
+    state.hClient = 1;
+    state.ftTimeStamp.dwLowDateTime = 555;
+    state.ftTimeStamp.dwHighDateTime = 777;
+    state.wQuality = OPC_QUALITY_GOOD;
+    VariantInit(&state.vDataValue);
+    state.vDataValue.vt = VT_I4;
+    state.vDataValue.lVal = 1337;
+
+    opc::item::data data;
+    data.set(state);
+    VariantClear(&state.vDataValue);
+
+    EXPECT_EQ(data.ftTimeStamp.dwLowDateTime, 555u);
+    EXPECT_EQ(data.ftTimeStamp.dwHighDateTime, 777u);
+    EXPECT_EQ(data.wQuality, OPC_QUALITY_GOOD);
+    ASSERT_EQ(data.vDataValue.vt, VT_I4);
+    EXPECT_EQ(data.vDataValue.lVal, 1337);
+}

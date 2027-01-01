@@ -13,7 +13,7 @@ namespace
 
 namespace opc
 {
-	opc_exception::opc_exception( HRESULT res, LPOLESTR message )
+	opc_exception::opc_exception( HRESULT res, LPCOLESTR message )
 		: std::exception( "opc_exception" )
 		, result_( res )
 	{
@@ -29,7 +29,7 @@ namespace opc
 		format_error( res, message_ );
 	}
 
-	opc_exception::opc_exception( LPOLESTR message )
+	opc_exception::opc_exception( LPCOLESTR message )
 		: std::exception( "opc_exception" )
 		, message_( message )
 		, result_( E_FAIL )

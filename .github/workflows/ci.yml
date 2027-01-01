@@ -1,0 +1,39 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: MSVC Win32 (${{ matrix.build_type }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S . -B build-ci -A Win32 -DLIBOPC_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build-ci --config ${{ matrix.build_type }} --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build-ci --build-config ${{ matrix.build_type }} --output-on-failure --verbose
+
+      - name: Upload static library artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libopc-win32-${{ matrix.build_type }}
+          path: build-ci/${{ matrix.build_type }}/libopc*.lib
+          if-no-files-found: error

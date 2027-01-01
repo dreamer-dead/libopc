@@ -21,8 +21,8 @@ namespace opc
 	struct opc_exception : public std::exception
 	{
 		explicit opc_exception( HRESULT res );
-		explicit opc_exception( LPOLESTR message );
-		opc_exception( HRESULT res, LPOLESTR message );
+		explicit opc_exception( LPCOLESTR message );
+		opc_exception( HRESULT res, LPCOLESTR message );
 		opc_exception(const opc_exception&) = default;
 
 		virtual LPCOLESTR ole_what() const;

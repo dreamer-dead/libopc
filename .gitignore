@@ -51,3 +51,9 @@
 *.suo
 /Debug/*.*
 /Release/*.*
+
+# CMake build directories
+/build-ci/
+/cmake-build-*/
+/out/
+/bin/
