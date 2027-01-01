@@ -16,6 +16,7 @@
 #include "opc_group.hpp"
 #include "opc_host.hpp"
 #include "opc_item.hpp"
+#include "opc_remote_host.hpp"
 #include "opc_server.hpp"
 
 namespace
@@ -475,6 +476,35 @@ TEST(ComHostTest, MakeHostRoutesLocalAddressesToLocalHost)
 	std::unique_ptr<opc::host> h2 = opc::make_host(L"127.0.0.1");
 	ASSERT_NE(h2, nullptr);
 	EXPECT_EQ(h2->connect(L"NonExistent.OpcServer", opc::DA_10), nullptr);
+}
+
+TEST(RemoteHostTest, TypeTraitsAndInvalidHostNameGuard)
+{
+	static_assert(!std::is_default_constructible_v<opc::remote_host>);
+	static_assert(!std::is_copy_constructible_v<opc::remote_host>);
+	static_assert(!std::is_copy_assignable_v<opc::remote_host>);
+	static_assert(!std::is_move_constructible_v<opc::remote_host>);
+	static_assert(!std::is_move_assignable_v<opc::remote_host>);
+
+	try
+	{
+		opc::remote_host host(nullptr);
+		FAIL() << "Expected opc_exception on null host name";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+
+	try
+	{
+		opc::remote_host host(L"");
+		FAIL() << "Expected opc_exception on empty host name";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
 }
 
 TEST(DaServerTest, GetStatusCopiesFields)

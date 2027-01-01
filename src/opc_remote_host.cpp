@@ -60,9 +60,18 @@ namespace opc
 
 			*interface_ptr = reqInterface.pItf; // avoid ref counter getting incremented again
 		}
+
+		static std::basic_string<OLECHAR> validate_host_name(LPCOLESTR host_name)
+		{
+			if (host_name == nullptr || *host_name == L'\0')
+			{
+				throw opc_exception(E_INVALIDARG, OLESTR("Invalid remote host name"));
+			}
+			return host_name;
+		}
 	} // namespace detail
 
-	remote_host::remote_host(LPCOLESTR host_name) : host_name_(host_name)
+	remote_host::remote_host(LPCOLESTR host_name) : host_name_(detail::validate_host_name(host_name))
 	{
 		DWPRINT(L"remote_host::remote_host( %s )\n", host_name_.c_str());
 

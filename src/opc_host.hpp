@@ -31,7 +31,14 @@ namespace opc
 
 	struct host
 	{
+		host() = default;
 		virtual ~host() = default;
+
+		host(const host&) = delete;
+		host& operator=(const host&) = delete;
+		host(host&&) = delete;
+		host& operator=(host&&) = delete;
+
 		virtual std::unique_ptr<da_server> connect(LPCOLESTR server_name, DA_VERSION version) = 0;
 	};
 
@@ -41,7 +48,16 @@ namespace opc
 	template <typename T>
 	struct host_base : host
 	{
+		~host_base() override = default;
+
 	protected:
+		host_base() = default;
+
+		host_base(const host_base&) = delete;
+		host_base& operator=(const host_base&) = delete;
+		host_base(host_base&&) = delete;
+		host_base& operator=(host_base&&) = delete;
+
 		virtual std::unique_ptr<da_server> connect_to(const CLSID& clsid) = 0;
 
 		virtual void get_clsid(const CATID& cat_id, LPCOLESTR server_name, CLSID& clsid) = 0;
