@@ -9,7 +9,9 @@
 #ifndef OPC_SERVER_HPP
 #define OPC_SERVER_HPP
 
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #include <atlbase.h>
 

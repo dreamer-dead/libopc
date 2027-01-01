@@ -10,6 +10,7 @@
 #define OPC_LOCALHOST_HPP
 
 #include "opc_host.hpp"
+#include <comcat.h>
 
 namespace opc
 {

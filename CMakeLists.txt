@@ -39,6 +39,7 @@ target_include_directories(libopc
 target_compile_definitions(libopc
     PUBLIC
         _WIN32_DCOM
+        WIN32_LEAN_AND_MEAN
     PRIVATE
         _LIB
 )

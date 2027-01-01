@@ -9,14 +9,8 @@
 #ifndef OPC_ITEM_HPP
 #define OPC_ITEM_HPP
 
-#include <string>
 #include <vector>
 
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <atlbase.h>
-
-#include "OPC/opcda.h"
 #include "opc_group.hpp"
 
 namespace opc
