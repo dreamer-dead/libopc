@@ -461,18 +461,18 @@ namespace
 
 TEST(ComHostTest, LocalHostCreationAndUnsupportedVersion)
 {
-	std::unique_ptr<opc::host> host(opc::make_local_host());
+	std::unique_ptr<opc::host> host = opc::make_local_host();
 	ASSERT_NE(host, nullptr);
 	EXPECT_EQ(host->connect(L"NonExistent.OpcServer", opc::DA_10), nullptr);
 }
 
 TEST(ComHostTest, MakeHostRoutesLocalAddressesToLocalHost)
 {
-	std::unique_ptr<opc::host> h1(opc::make_host(L"LOCALHOST"));
+	std::unique_ptr<opc::host> h1 = opc::make_host(L"LOCALHOST");
 	ASSERT_NE(h1, nullptr);
 	EXPECT_EQ(h1->connect(L"NonExistent.OpcServer", opc::DA_10), nullptr);
 
-	std::unique_ptr<opc::host> h2(opc::make_host(L"127.0.0.1"));
+	std::unique_ptr<opc::host> h2 = opc::make_host(L"127.0.0.1");
 	ASSERT_NE(h2, nullptr);
 	EXPECT_EQ(h2->connect(L"NonExistent.OpcServer", opc::DA_10), nullptr);
 }
@@ -577,7 +577,7 @@ TEST(GroupAndItemTest, AddGroupAddItemAndReadValue)
 
 	opc::da_server server(server_com);
 	{
-		std::unique_ptr<opc::group> grp(server.add_group(L"GroupA", true, 250, 0.5f));
+		std::unique_ptr<opc::group> grp = server.add_group(L"GroupA", true, 250, 0.5f);
 		ASSERT_NE(grp, nullptr);
 		EXPECT_EQ(mock->last_added_group_name, L"GroupA");
 		EXPECT_EQ(mock->last_added_group_active, TRUE);
@@ -622,7 +622,7 @@ TEST(GroupAndItemTest, ErrorPropagationOnAddGroupAddItemAndRead)
 	EXPECT_THROW(server.add_group(L"BadGroup", true, 100, 0.0f), opc::opc_exception);
 
 	mock->add_group_hr = S_OK;
-	std::unique_ptr<opc::group> grp(server.add_group(L"GoodGroup", true, 100, 0.0f));
+	std::unique_ptr<opc::group> grp = server.add_group(L"GoodGroup", true, 100, 0.0f);
 	ASSERT_NE(mock->last_group, nullptr);
 
 	mock->last_group->add_items_hr = E_FAIL;
@@ -654,6 +654,45 @@ TEST(GroupAndItemTest, ErrorPropagationOnAddGroupAddItemAndRead)
 	}
 }
 
+TEST(GroupAndItemTest, GroupSurvivesDaServerDestruction)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	auto server = std::make_unique<opc::da_server>(server_com);
+	std::unique_ptr<opc::group> grp = server->add_group(L"LongLivedGroup", true, 100, 0.0f);
+	ASSERT_NE(grp, nullptr);
+
+	// Destroy da_server while group is still alive; group holds its own COM reference.
+	server.reset();
+
+	opc::item* it = grp->add_item(L"Tag.Value", true);
+	ASSERT_NE(it, nullptr);
+	mock->last_group->next_read_value.vt = VT_I4;
+	mock->last_group->next_read_value.lVal = 42;
+
+	opc::item::data out;
+	ASSERT_NO_THROW(it->read(out, OPC_DS_CACHE));
+	EXPECT_EQ(out.vDataValue.lVal, 42);
+
+	grp.reset();
+	EXPECT_EQ(mock->remove_group_calls, 1);
+}
+
+TEST(GroupAndItemTest, ThrowsOnNullServerPointer)
+{
+	try
+	{
+		opc::group grp(L"Bad", true, 100, 0.0f, nullptr);
+		FAIL() << "Expected opc_exception on null IOPCServer";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+}
+
 TEST(DataCallbackTest, EnableCallbackReceivesOnDataChange)
 {
 	ATL::CComPtr<IOPCServer> server_com;
@@ -661,7 +700,7 @@ TEST(DataCallbackTest, EnableCallbackReceivesOnDataChange)
 	server_com.Attach(mock);
 
 	opc::da_server server(server_com);
-	std::unique_ptr<opc::group> grp(server.add_group(L"CallbackGroup", true, 100, 0.0f));
+	std::unique_ptr<opc::group> grp = server.add_group(L"CallbackGroup", true, 100, 0.0f);
 	opc::item* it = grp->add_item(L"Sensor.Temp", true);
 	ASSERT_NE(it, nullptr);
 
@@ -700,7 +739,7 @@ TEST(DataCallbackTest, EnableCallbackUnkAdvisesAndUnadvises)
 	server_com.Attach(mock);
 
 	opc::da_server server(server_com);
-	std::unique_ptr<opc::group> grp(server.add_group(L"UnkCallbackGroup", true, 100, 0.0f));
+	std::unique_ptr<opc::group> grp = server.add_group(L"UnkCallbackGroup", true, 100, 0.0f);
 
 	EXPECT_THROW(grp->enable_callback_unk(nullptr), opc::opc_exception);
 

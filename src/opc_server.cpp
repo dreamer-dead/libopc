@@ -1,3 +1,4 @@
+#include <memory>
 #include <utility>
 
 #include "opc_exception.hpp"
@@ -46,11 +47,11 @@ namespace opc
 		}
 	}
 
-	group* da_server::add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT dead_band)
+	std::unique_ptr<group> da_server::add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT dead_band)
 	{
 		DWPRINT(L"da_server::add_group( %s, %s, %u, %f )\n", group_name, (active ? L"active" : L"inactive"), update_ms,
 		        dead_band);
 
-		return new group(group_name, active, update_ms, dead_band, opc_server_);
+		return std::make_unique<group>(group_name, active, update_ms, dead_band, opc_server_);
 	}
 } // namespace opc

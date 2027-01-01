@@ -1,4 +1,5 @@
 #include <memory>
+#include <utility>
 
 #include "opc_data_callback.hpp"
 #include "opc_exception.hpp"
@@ -11,6 +12,11 @@ namespace opc
 	group::group(LPCWSTR name, bool active, DWORD updateMs, FLOAT deadBand, IOPCServer* serverPtr)
 	    : name_(name), server_ptr_(serverPtr)
 	{
+		if (!server_ptr_)
+		{
+			throw opc_exception(E_INVALIDARG, OLESTR("Invalid IOPCServer pointer"));
+		}
+
 		DWORD rev_update_ms = 0;
 		HRESULT result =
 		    server_ptr_->AddGroup(name, (active ? TRUE : FALSE), updateMs, 0, nullptr, &deadBand, 0, &handle_,
@@ -141,19 +147,14 @@ namespace opc
 	{
 		DWPRINT(L"group::add_item( %s, %s )\n", name, (active ? L"active" : L"inactive"));
 
-		item* it = new item(name, active, *this);
-
-		items_.push_back(it);
-		return it;
+		auto it = std::make_unique<item>(name, active, *this);
+		item* raw = it.get();
+		items_.push_back(std::move(it));
+		return raw;
 	}
 
 	void group::clear()
 	{
-		for (auto* it : items_)
-		{
-			delete it;
-		}
-
 		items_.clear();
 	}
 } // namespace opc
