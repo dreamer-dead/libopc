@@ -89,6 +89,17 @@ Check formatting without modifying files (same check as CI):
 find src tests -path src/opc -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format --dry-run --Werror
 ```
 
+## Static Analysis (clang-tidy)
+
+Static analysis is configured via [`.clang-tidy`](.clang-tidy) (`bugprone-*`, `clang-analyzer-*`, `performance-*`, `readability-*`, and selected `modernize-*` checks with warnings treated as errors). MIDL-generated files in `src/opc/` are excluded via `src/opc/.clang-tidy`.
+
+Because `libopc` depends on Win32/COM/ATL headers, run `clang-tidy` from a 32-bit Visual Studio Developer Command Prompt (`x86`) with Ninja and `LIBOPC_ENABLE_CLANG_TIDY=ON`:
+
+```cmd
+cmake -S . -B build-tidy -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DLIBOPC_BUILD_TESTS=OFF -DLIBOPC_ENABLE_CLANG_TIDY=ON
+cmake --build build-tidy --parallel
+```
+
 ## Continuous Integration
 
-Every push to `master` and every pull request runs the Windows CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), which checks C++ formatting with `clang-format` on `ubuntu-latest` and builds and tests both Win32 `Debug` and `Release` configurations on `windows-latest`, uploading the resulting `libopc*.lib` static libraries as workflow artifacts.
+Every push to `master` and every pull request runs the Windows CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), which checks C++ formatting with `clang-format` on `ubuntu-latest`, runs `clang-tidy` static analysis on `windows-latest`, and builds and tests both Win32 `Debug` and `Release` configurations on `windows-latest`, uploading the resulting `libopc*.lib` static libraries as workflow artifacts.

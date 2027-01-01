@@ -21,7 +21,7 @@ namespace opc
 	struct remote_host final : public host_base<IOPCServerList>
 	{
 		explicit remote_host(LPCOLESTR host_name);
-		~remote_host() final {}
+		~remote_host() final = default;
 
 	protected:
 		void get_clsid(const CATID& cat_id, LPCOLESTR server_name, CLSID& server_id) final;

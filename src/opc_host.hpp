@@ -29,7 +29,7 @@ namespace opc
 
 	struct host
 	{
-		virtual ~host() {}
+		virtual ~host() = default;
 		virtual da_server* connect(LPCOLESTR server_name, DA_VERSION version) = 0;
 	};
 

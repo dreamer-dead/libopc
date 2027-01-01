@@ -34,7 +34,7 @@ namespace opc
 		void clear();
 
 		void enable_callback(item_data_changed* ptr);
-		void enable_callback_unk(void* ptr);
+		void enable_callback_unk(void* unk_ptr);
 		void disable_callback();
 
 		void item_changed(DWORD transaction, OPCHANDLE client, const VARIANT& v, const FILETIME& ft, const WORD qual);

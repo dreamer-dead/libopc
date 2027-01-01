@@ -39,31 +39,6 @@ namespace
 		}
 	}
 #endif // DEBUG_PRINT
-
-	// It is better to use ATL::AtlAdvise instead of this code.
-	DWORD advise_impl(IUnknown* pUnkCP, IUnknown* pUnk, const IID& iid)
-	{
-		ATL::CComPtr<IConnectionPointContainer> iConnectionPointContainer;
-		HRESULT result = pUnkCP->QueryInterface(IID_IConnectionPointContainer, (void**)&iConnectionPointContainer);
-		if (FAILED(result))
-		{
-			throw opc::opc_exception(result, OLESTR("Could not get IID_IConnectionPointContainer"));
-		}
-
-		ATL::CComPtr<IConnectionPoint> iAsynchDataCallbackConnectionPoint;
-		result = iConnectionPointContainer->FindConnectionPoint(iid, &iAsynchDataCallbackConnectionPoint);
-		if (FAILED(result))
-		{
-			throw opc::opc_exception(result, OLESTR("Could not get IID_IOPCDataCallback"));
-		}
-
-		DWORD advise = 0;
-		result = iAsynchDataCallbackConnectionPoint->Advise(pUnk, &advise);
-		if (SUCCEEDED(result))
-			return advise;
-
-		throw opc::opc_exception(result, OLESTR("Failed to set DataCallbackConnectionPoint"));
-	}
 } // namespace
 
 namespace opc
@@ -94,7 +69,7 @@ namespace opc
 		advise_hint_ = 0;
 	}
 
-	data_callback::~data_callback() {}
+	data_callback::~data_callback() = default;
 
 // Disable unused parameter warnings in these methods.
 // There are a LOT of unused parameters.
@@ -147,7 +122,7 @@ namespace opc
 	//*
 	STDMETHODIMP data_callback::QueryInterface(REFIID iid, LPVOID* ppInterface)
 	{
-		if (ppInterface == NULL)
+		if (ppInterface == nullptr)
 		{
 			return E_INVALIDARG;
 		}
@@ -173,7 +148,7 @@ namespace opc
 		}
 		else
 		{
-			*ppInterface = NULL;
+			*ppInterface = nullptr;
 			return E_NOINTERFACE;
 		}
 

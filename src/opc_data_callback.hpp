@@ -38,21 +38,21 @@ namespace opc
 		void unadvise();
 
 		// IUnknown:
-		STDMETHOD(QueryInterface)(REFIID iid, LPVOID* ppInterface);
-		STDMETHODIMP_(ULONG) AddRef();
-		STDMETHODIMP_(ULONG) Release();
+		STDMETHOD(QueryInterface)(REFIID iid, LPVOID* ppInterface) override;
+		STDMETHODIMP_(ULONG) AddRef() override;
+		STDMETHODIMP_(ULONG) Release() override;
 
 		// IOPCDataCallback:
 		// Minimal set of callback methods to work with OPC server.
 		STDMETHOD(OnDataChange)(DWORD dwTransid, OPCHANDLE hGroup, HRESULT hrMasterquality, HRESULT hrMastererror,
 		                        DWORD dwCount, OPCHANDLE* phClientItems, VARIANT* pvValues, WORD* pwQualities,
-		                        FILETIME* pftTimeStamps, HRESULT* pErrors);
+		                        FILETIME* pftTimeStamps, HRESULT* pErrors) override;
 		STDMETHOD(OnReadComplete)(DWORD dwTransid, OPCHANDLE hGroup, HRESULT hrMasterquality, HRESULT hrMastererror,
 		                          DWORD dwCount, OPCHANDLE* phClientItems, VARIANT* pvValues, WORD* pwQualities,
-		                          FILETIME* pftTimeStamps, HRESULT* pErrors);
+		                          FILETIME* pftTimeStamps, HRESULT* pErrors) override;
 		STDMETHOD(OnWriteComplete)(DWORD dwTransid, OPCHANDLE hGroup, HRESULT hrMastererr, DWORD dwCount,
-		                           OPCHANDLE* pClienthandles, HRESULT* pErrors);
-		STDMETHOD(OnCancelComplete)(DWORD dwTransid, OPCHANDLE hGroup);
+		                           OPCHANDLE* pClienthandles, HRESULT* pErrors) override;
+		STDMETHOD(OnCancelComplete)(DWORD dwTransid, OPCHANDLE hGroup) override;
 	};
 } // namespace opc
 

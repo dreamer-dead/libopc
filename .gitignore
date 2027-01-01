@@ -54,6 +54,7 @@
 
 # CMake build directories
 /build-ci/
+/build-tidy/
 /cmake-build-*/
 /out/
 /bin/

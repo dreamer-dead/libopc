@@ -12,8 +12,9 @@ namespace opc
 	    : name_(name), server_ptr_(serverPtr)
 	{
 		DWORD rev_update_ms = 0;
-		HRESULT result = server_ptr_->AddGroup(name, (active ? TRUE : FALSE), updateMs, 0, 0, &deadBand, 0, &handle_,
-		                                       &rev_update_ms, IID_IOPCGroupStateMgt, (LPUNKNOWN*)&state_mgt_);
+		HRESULT result =
+		    server_ptr_->AddGroup(name, (active ? TRUE : FALSE), updateMs, 0, nullptr, &deadBand, 0, &handle_,
+			                      &rev_update_ms, IID_IOPCGroupStateMgt, (LPUNKNOWN*)&state_mgt_);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed to Add group"));
@@ -49,7 +50,7 @@ namespace opc
 			this->remove(true);
 			this->disable_callback();
 		}
-		catch (...)
+		catch (...) // NOLINT(bugprone-empty-catch)
 		{
 		}
 	}
@@ -103,7 +104,7 @@ namespace opc
 	{
 		if (data_changed_ptr_)
 		{
-			if (item* it = reinterpret_cast<item*>(client))
+			if (item* it = reinterpret_cast<item*>(client)) // NOLINT(performance-no-int-to-ptr)
 			{
 				data_changed_ptr_->data_changed(it, item::data(ft, qual, v, S_OK));
 			}

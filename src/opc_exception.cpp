@@ -2,7 +2,7 @@
 
 namespace
 {
-	static void format_error(HRESULT res, std::basic_string<OLECHAR>& dst)
+	void format_error(HRESULT res, std::basic_string<OLECHAR>& dst)
 	{
 		WCHAR buffer[MAX_PATH] = {0};
 		wsprintfW(buffer, OLESTR("HRESULT = 0x%X"), res);
