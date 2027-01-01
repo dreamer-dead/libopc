@@ -4,6 +4,8 @@
 #include <cstring>
 #include <memory>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <atlbase.h>
@@ -520,6 +522,51 @@ TEST(DaServerTest, GetStatusThrowsOnFailure)
 	{
 		EXPECT_EQ(ex.error_code(), E_FAIL);
 	}
+}
+
+TEST(DaServerTest, TypeTraitsAndNullGuard)
+{
+	static_assert(!std::is_default_constructible_v<opc::da_server>);
+	static_assert(!std::is_copy_constructible_v<opc::da_server>);
+	static_assert(!std::is_copy_assignable_v<opc::da_server>);
+	static_assert(std::is_nothrow_move_constructible_v<opc::da_server>);
+	static_assert(std::is_nothrow_move_assignable_v<opc::da_server>);
+
+	ATL::CComPtr<IOPCServer> empty;
+	try
+	{
+		opc::da_server server(empty);
+		FAIL() << "Expected opc_exception on null IOPCServer";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+}
+
+TEST(DaServerTest, MoveConstructionAndAssignment)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	opc::da_server original(std::move(server_com));
+	EXPECT_EQ(original.get_server(), mock);
+
+	opc::da_server moved(std::move(original));
+	EXPECT_EQ(moved.get_server(), mock);
+	EXPECT_EQ(original.get_server(), nullptr);
+
+	ATL::CComPtr<IOPCServer> other_com;
+	other_com.Attach(new MockOpcServer());
+	opc::da_server target(std::move(other_com));
+	target = std::move(moved);
+	EXPECT_EQ(target.get_server(), mock);
+	EXPECT_EQ(moved.get_server(), nullptr);
+
+	opc::da_server::status status{};
+	ASSERT_NO_THROW(target.get_status(status));
+	EXPECT_EQ(status.dwServerState, OPC_STATUS_RUNNING);
 }
 
 TEST(GroupAndItemTest, AddGroupAddItemAndReadValue)

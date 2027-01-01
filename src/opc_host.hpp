@@ -18,7 +18,7 @@
 
 namespace opc
 {
-	struct da_server;
+	class da_server;
 
 	enum DA_VERSION
 	{
