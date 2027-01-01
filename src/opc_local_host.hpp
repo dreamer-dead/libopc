@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -13,20 +13,20 @@
 
 namespace opc
 {
-	struct local_host final : public host_base< ICatInformation >
+	struct local_host final : public host_base<ICatInformation>
 	{
 		local_host();
 		~local_host() final {}
 
 	protected:
 		// host_base<ICatInformation> overrides:
-		da_server * connect_to( const CLSID& clsid ) final;
-		void get_clsid( const CATID& cat_id, LPCOLESTR server_name, CLSID& server_id ) final;
+		da_server* connect_to(const CLSID& clsid) final;
+		void get_clsid(const CATID& cat_id, LPCOLESTR server_name, CLSID& server_id) final;
 
 	private:
 		local_host(const local_host&) = delete;
 		local_host& operator=(const local_host&) = delete;
 	};
-}
+} // namespace opc
 
-#endif //OPC_LOCALHOST_HPP
+#endif // OPC_LOCALHOST_HPP

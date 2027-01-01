@@ -7,11 +7,11 @@
 
 namespace opc
 {
-	host * make_host( LPCOLESTR address )
+	host* make_host(LPCOLESTR address)
 	{
-		std::basic_string< OLECHAR > addr( address );
-		std::transform( addr.begin(), addr.end(), addr.begin(), &::tolower );
-		if ( addr == OLESTR("localhost") || addr == OLESTR("127.0.0.1") )
+		std::basic_string<OLECHAR> addr(address);
+		std::transform(addr.begin(), addr.end(), addr.begin(), &::tolower);
+		if (addr == OLESTR("localhost") || addr == OLESTR("127.0.0.1"))
 		{
 			// localhost
 			return make_local_host();
@@ -20,12 +20,12 @@ namespace opc
 		{
 			// remote host
 
-			return new remote_host( address );
+			return new remote_host(address);
 		}
 	}
 
-	host * make_local_host()
+	host* make_local_host()
 	{
 		return new local_host();
 	}
-}
+} // namespace opc

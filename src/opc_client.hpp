@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -13,6 +13,6 @@ namespace opc
 {
 	void initialize();
 	void shutdown();
-}
+} // namespace opc
 
-#endif //OPC_CLIENT_HPP
+#endif // OPC_CLIENT_HPP

@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -9,12 +9,12 @@
 #ifndef OPC_UTILS_HPP
 #define OPC_UTILS_HPP
 
-namespace opc 
+namespace opc
 {
-	namespace utils 
+	namespace utils
 	{
 
 	}
-}
+} // namespace opc
 
-#endif //OPC_UTILS_HPP
+#endif // OPC_UTILS_HPP

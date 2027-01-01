@@ -2,37 +2,31 @@
 
 namespace
 {
-	static void format_error( HRESULT res, std::basic_string<OLECHAR>& dst )
+	static void format_error(HRESULT res, std::basic_string<OLECHAR>& dst)
 	{
-		WCHAR buffer[MAX_PATH] = { 0 };
-		wsprintfW( buffer, OLESTR("HRESULT = 0x%X"), res );
+		WCHAR buffer[MAX_PATH] = {0};
+		wsprintfW(buffer, OLESTR("HRESULT = 0x%X"), res);
 
 		dst = buffer;
 	}
-}
+} // namespace
 
 namespace opc
 {
-	opc_exception::opc_exception( HRESULT res, LPCOLESTR message )
-		: std::exception( "opc_exception" )
-		, result_( res )
+	opc_exception::opc_exception(HRESULT res, LPCOLESTR message) : std::exception("opc_exception"), result_(res)
 	{
-		format_error( res, message_ );
+		format_error(res, message_);
 		message_ += OLESTR("\n");
 		message_ += message;
 	}
 
-	opc_exception::opc_exception( HRESULT res )
-		: std::exception( "opc_exception" )
-		, result_( res )
+	opc_exception::opc_exception(HRESULT res) : std::exception("opc_exception"), result_(res)
 	{
-		format_error( res, message_ );
+		format_error(res, message_);
 	}
 
-	opc_exception::opc_exception( LPCOLESTR message )
-		: std::exception( "opc_exception" )
-		, message_( message )
-		, result_( E_FAIL )
+	opc_exception::opc_exception(LPCOLESTR message)
+	    : std::exception("opc_exception"), message_(message), result_(E_FAIL)
 	{
 	}
 
@@ -40,4 +34,4 @@ namespace opc
 	{
 		return message_.c_str();
 	}
-}
+} // namespace opc

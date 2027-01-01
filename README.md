@@ -63,6 +63,32 @@ You can also invoke the test executable directly (for example, to filter tests):
 .\out\build\tests\Release\libopc_tests.exe --gtest_filter=DaServerTest.*
 ```
 
+## Code Formatting
+
+C++ formatting is enforced via [`.clang-format`](.clang-format) (based on `Microsoft` style with Allman braces, left-aligned `*/&`, tab indentation, and `SortIncludes: Never` for Win32 header safety). Generated MIDL files in `src/opc/` are excluded via `src/opc/.clang-format`.
+
+Install `clang-format` (version 23.1.x matches CI):
+
+```bash
+# macOS (Homebrew)
+brew install clang-format
+
+# Any platform (PyPI)
+python3 -m pip install "clang-format==23.1.*"
+```
+
+Format all source and test files in-place:
+
+```bash
+find src tests -path src/opc -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format -i
+```
+
+Check formatting without modifying files (same check as CI):
+
+```bash
+find src tests -path src/opc -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format --dry-run --Werror
+```
+
 ## Continuous Integration
 
-Every push to `master` and every pull request runs the Windows CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) on `windows-latest`, building and testing both Win32 `Debug` and `Release` configurations and uploading the resulting `libopc*.lib` static libraries as workflow artifacts.
+Every push to `master` and every pull request runs the Windows CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), which checks C++ formatting with `clang-format` on `ubuntu-latest` and builds and tests both Win32 `Debug` and `Release` configurations on `windows-latest`, uploading the resulting `libopc*.lib` static libraries as workflow artifacts.

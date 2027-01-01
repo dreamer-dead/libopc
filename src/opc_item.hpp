@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -30,35 +30,23 @@ namespace opc
 			VARIANT vDataValue;
 			HRESULT error;
 
-			explicit data( HRESULT err ) : error( err )
-			{
-				vDataValue.vt = VT_EMPTY;
-			}
+			explicit data(HRESULT err) : error(err) { vDataValue.vt = VT_EMPTY; }
 
-			data()
-			{
-				vDataValue.vt = VT_EMPTY;
-			}
+			data() { vDataValue.vt = VT_EMPTY; }
 
-			data( const FILETIME& time, WORD qual, VARIANT val, HRESULT err );
+			data(const FILETIME& time, WORD qual, VARIANT val, HRESULT err);
 
-			~data()
-			{
-				VariantClear( &vDataValue );
-			}
+			~data() { VariantClear(&vDataValue); }
 
-			void set(OPCITEMSTATE &itemState);
-			void set(FILETIME time, WORD qual, VARIANT & val);
+			void set(OPCITEMSTATE& itemState);
+			void set(FILETIME time, WORD qual, VARIANT& val);
 		};
 
-		item( LPCWSTR name, bool active, group& g );
+		item(LPCWSTR name, bool active, group& g);
 
-		void read( data& v, OPCDATASOURCE source );
+		void read(data& v, OPCDATASOURCE source);
 
-		OPCHANDLE client() const
-		{
-			return client_;
-		}
+		OPCHANDLE client() const { return client_; }
 
 		LPCWSTR name() const { return &name_[0]; }
 
@@ -70,7 +58,7 @@ namespace opc
 		OPCHANDLE client_;
 		VARTYPE data_type_;
 		DWORD access_rights_;
-		std::vector< WCHAR > name_;
+		std::vector<WCHAR> name_;
 
 	private:
 		item(const item&) = delete;
@@ -81,9 +69,9 @@ namespace opc
 	{
 		virtual ~item_data_changed() {}
 
-		virtual void data_changed( item * it, const item::data& update ) = 0;
+		virtual void data_changed(item* it, const item::data& update) = 0;
 	};
 
-}
+} // namespace opc
 
-#endif //OPC_ITEM_HPP
+#endif // OPC_ITEM_HPP
