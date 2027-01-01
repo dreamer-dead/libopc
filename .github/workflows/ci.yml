@@ -36,15 +36,19 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Run clang-tidy (Win32)
-        shell: cmd
+        shell: pwsh
         run: |
-          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALLDIR=%%i"
-          call "%VSINSTALLDIR%\VC\Auxiliary\Build\vcvarsall.bat" amd64_x86 || exit /b 1
-          where cl || exit /b 1
-          where clang-tidy || set "PATH=%VSINSTALLDIR%\VC\Tools\Llvm\x64\bin;%PATH%"
-          clang-tidy --version || exit /b 1
-          cmake -S . -B build-tidy -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DLIBOPC_BUILD_TESTS=OFF -DLIBOPC_ENABLE_CLANG_TIDY=ON || exit /b 1
-          cmake --build build-tidy --parallel || exit /b 1
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vsPath) { throw "Visual Studio with C++ tools not found" }
+          Import-Module "$vsPath\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vsPath -SkipAutomaticLocation -DevCmdArguments "-arch=x86 -host_arch=amd64"
+          Get-Command cl
+          if (-not (Get-Command clang-tidy -ErrorAction SilentlyContinue)) {
+            $env:PATH = "$vsPath\VC\Tools\Llvm\x64\bin;$env:PATH"
+          }
+          clang-tidy --version
+          cmake -S . -B build-tidy -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DLIBOPC_BUILD_TESTS=OFF -DLIBOPC_ENABLE_CLANG_TIDY=ON
+          cmake --build build-tidy --parallel
 
   build-and-test:
     name: MSVC Win32 (${{ matrix.build_type }})
