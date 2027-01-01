@@ -14,19 +14,21 @@
 
 namespace opc
 {
-	struct local_host final : public host_base<ICatInformation>
+	class local_host final : public host_base<ICatInformation>
 	{
+	public:
 		local_host();
 		~local_host() final = default;
+
+		local_host(const local_host&) = delete;
+		local_host& operator=(const local_host&) = delete;
+		local_host(local_host&&) = delete;
+		local_host& operator=(local_host&&) = delete;
 
 	protected:
 		// host_base<ICatInformation> overrides:
 		std::unique_ptr<da_server> connect_to(const CLSID& clsid) final;
 		void get_clsid(const CATID& cat_id, LPCOLESTR server_name, CLSID& server_id) final;
-
-	private:
-		local_host(const local_host&) = delete;
-		local_host& operator=(const local_host&) = delete;
 	};
 } // namespace opc
 
