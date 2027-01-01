@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -27,20 +27,17 @@ namespace opc
 	class group
 	{
 	public:
-		group( LPCWSTR name, bool active, DWORD updateMs, FLOAT deadBand, IOPCServer * serverPtr );
-		void remove( bool force );
+		group(LPCWSTR name, bool active, DWORD updateMs, FLOAT deadBand, IOPCServer* serverPtr);
+		void remove(bool force);
 
-		item * add_item( LPCWSTR name, bool active );
+		item* add_item(LPCWSTR name, bool active);
 		void clear();
 
-		void enable_callback( item_data_changed * ptr );
-		void enable_callback_unk( void * ptr );
+		void enable_callback(item_data_changed* ptr);
+		void enable_callback_unk(void* ptr);
 		void disable_callback();
 
-		void item_changed(
-			DWORD transaction, OPCHANDLE client,
-			const VARIANT& v, const FILETIME& ft, const WORD qual
-			);
+		void item_changed(DWORD transaction, OPCHANDLE client, const VARIANT& v, const FILETIME& ft, const WORD qual);
 
 		ATL::CComPtr<IOPCItemMgt>& item_mgt() { return item_mgt_; }
 		ATL::CComPtr<IOPCGroupStateMgt>& group_mgt() { return state_mgt_; }
@@ -50,24 +47,24 @@ namespace opc
 	protected:
 		friend struct item;
 
-		group( const group& ) = delete;
-		group& operator=( const group& ) = delete;
+		group(const group&) = delete;
+		group& operator=(const group&) = delete;
 
-		IOPCSyncIO * sync_io() const { return sync_io_; }
+		IOPCSyncIO* sync_io() const { return sync_io_; }
 
 		std::wstring name_;
-		IOPCServer * server_ptr_ = nullptr;
-		std::list< item * > items_;
-		item_data_changed * data_changed_ptr_ = nullptr;
+		IOPCServer* server_ptr_ = nullptr;
+		std::list<item*> items_;
+		item_data_changed* data_changed_ptr_ = nullptr;
 
 		// OPC
 		OPCHANDLE handle_ = 0;
-		ATL::CComPtr<IOPCGroupStateMgt>	state_mgt_;
-		ATL::CComPtr<IOPCSyncIO>		sync_io_;
-		ATL::CComPtr<IOPCItemMgt>		item_mgt_;
-		ATL::CComPtr<IOPCDataCallback>	data_callback_;
+		ATL::CComPtr<IOPCGroupStateMgt> state_mgt_;
+		ATL::CComPtr<IOPCSyncIO> sync_io_;
+		ATL::CComPtr<IOPCItemMgt> item_mgt_;
+		ATL::CComPtr<IOPCDataCallback> data_callback_;
 		DWORD advise_hint_ = 0;
 	};
-}
+} // namespace opc
 
-#endif //OPC_GROUP_HPP
+#endif // OPC_GROUP_HPP

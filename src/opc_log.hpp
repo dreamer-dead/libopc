@@ -15,4 +15,4 @@
 #define DWPRINT (void)
 #endif
 
-#endif //OPC_LOG_HPP
+#endif // OPC_LOG_HPP

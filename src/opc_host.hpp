@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -30,47 +30,47 @@ namespace opc
 	struct host
 	{
 		virtual ~host() {}
-		virtual da_server * connect( LPCOLESTR server_name, DA_VERSION version ) = 0;
+		virtual da_server* connect(LPCOLESTR server_name, DA_VERSION version) = 0;
 	};
 
-	host * make_local_host();
-	host * make_host( LPCOLESTR address );
+	host* make_local_host();
+	host* make_host(LPCOLESTR address);
 
-	template < typename T >
+	template <typename T>
 	struct host_base : host
 	{
 	protected:
-		virtual da_server * connect_to( const CLSID& clsid ) = 0;
+		virtual da_server* connect_to(const CLSID& clsid) = 0;
 
-		virtual void get_clsid( const CATID& cat_id, LPCOLESTR server_name, CLSID& clsid ) = 0;
+		virtual void get_clsid(const CATID& cat_id, LPCOLESTR server_name, CLSID& clsid) = 0;
 
-		da_server * connect( LPCOLESTR server_name, DA_VERSION version ) override
+		da_server* connect(LPCOLESTR server_name, DA_VERSION version) override
 		{
 			CLSID server_id;
 
-			switch( version )
+			switch (version)
 			{
-			case DA_20 :
-				{
-					this->get_clsid( IID_CATID_OPCDAServer20, server_name, server_id );
-				}
-				break;
+			case DA_20:
+			{
+				this->get_clsid(IID_CATID_OPCDAServer20, server_name, server_id);
+			}
+			break;
 
-			case DA_30 :
-				{
-					this->get_clsid( IID_CATID_OPCDAServer30, server_name, server_id );
-				}
-				break;
+			case DA_30:
+			{
+				this->get_clsid(IID_CATID_OPCDAServer30, server_name, server_id);
+			}
+			break;
 
-			default :
+			default:
 				return nullptr;
 			}
 
-			return connect_to( server_id );
+			return connect_to(server_id);
 		}
 
-		ATL::CComPtr< T > root_;
+		ATL::CComPtr<T> root_;
 	};
-}
+} // namespace opc
 
-#endif //OPC_HOST_HPP
+#endif // OPC_HOST_HPP

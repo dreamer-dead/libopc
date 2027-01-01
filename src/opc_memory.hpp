@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -11,112 +11,72 @@
 
 #include <ObjBase.h>
 
-namespace opc 
+namespace opc
 {
-	struct memory_manager 
+	struct memory_manager
 	{
-		memory_manager( IMalloc * manager )
-			: memory_manager_(manager)
-		{}
+		memory_manager(IMalloc* manager) : memory_manager_(manager) {}
 
-		void free( void * p )
-		{
-			memory_manager_->Free( p );
-		}
+		void free(void* p) { memory_manager_->Free(p); }
 
-		IMalloc * memory_manager_;
+		IMalloc* memory_manager_;
 
-		virtual ~memory_manager(){}
+		virtual ~memory_manager() {}
 	};
 
-	template < typename T >
+	template <typename T>
 	struct memory_holder
 	{
-		T * value;
+		T* value;
 		memory_manager& manager;
 
-		memory_holder( memory_manager& m, T * const v )
-			: manager(m), value( v )
-		{}
+		memory_holder(memory_manager& m, T* const v) : manager(m), value(v) {}
 
-		memory_holder( memory_manager& m )
-			: manager(m), value( NULL )
-		{}
+		memory_holder(memory_manager& m) : manager(m), value(NULL) {}
 
-		T* get() const 
+		T* get() const { return value; }
+
+		T** addr() { return &value; }
+
+		T& operator[](unsigned int idx) { return value[idx]; }
+
+		const T& operator[](unsigned int idx) const { return value[idx]; }
+
+		~memory_holder()
 		{
-			return value;
-		}
-
-		T** addr() 
-		{
-			return &value;
-		}
-
-		T& operator [] ( unsigned int idx )
-		{
-			return value[idx];
-		}
-
-		const T& operator [] ( unsigned int idx ) const
-		{
-			return value[idx];
-		}
-
-		~memory_holder() 
-		{
-			if ( NULL != value )
-				manager.free( value );
+			if (NULL != value)
+				manager.free(value);
 		}
 	};
 
-	template < typename T >
+	template <typename T>
 	struct cotask_holder
 	{
-		T * value;
+		T* value;
 
-		cotask_holder( T * const v )
-			: value( v )
-		{}
+		cotask_holder(T* const v) : value(v) {}
 
-		cotask_holder()
-			: value( NULL )
-		{}
+		cotask_holder() : value(NULL) {}
 
-		T* get() const 
+		T* get() const { return value; }
+
+		T** addr() { return &value; }
+
+		T& operator[](unsigned int idx) { return value[idx]; }
+
+		const T& operator[](unsigned int idx) const { return value[idx]; }
+
+		T* operator->() { return value; }
+
+		~cotask_holder()
 		{
-			return value;
-		}
-
-		T** addr() 
-		{
-			return &value;
-		}
-
-		T& operator [] ( unsigned int idx )
-		{
-			return value[idx];
-		}
-
-		const T& operator [] ( unsigned int idx ) const
-		{
-			return value[idx];
-		}
-
-		T* operator -> ()
-		{
-			return value;
-		}
-
-		~cotask_holder() 
-		{
-			if ( NULL != value )
+			if (NULL != value)
 			{
-				::CoTaskMemFree( value );
+				::CoTaskMemFree(value);
 				value = NULL;
 			}
 		}
 	};
-}
+} // namespace opc
 
-#endif //OPC_MEMORY_HPP
+#endif // OPC_MEMORY_HPP

@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -37,20 +37,14 @@ namespace opc
 
 		ATL::CComPtr<IOPCServer> opc_server_;
 
-		explicit da_server( ATL::CComPtr<IOPCServer>& srv )
-			: opc_server_( srv )
-		{
-		}
+		explicit da_server(ATL::CComPtr<IOPCServer>& srv) : opc_server_(srv) {}
 
-		IOPCServer * get_server() const
-		{
-			return opc_server_;
-		}
+		IOPCServer* get_server() const { return opc_server_; }
 
-		void get_status( status& stat );
+		void get_status(status& stat);
 
-		group * add_group( LPCWSTR group_name, bool active, DWORD update_ms, FLOAT deadBand );
+		group* add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT deadBand);
 	};
-}
+} // namespace opc
 
-#endif //OPC_SERVER_HPP
+#endif // OPC_SERVER_HPP

@@ -1,6 +1,6 @@
 /*
-*
-*/
+ *
+ */
 
 #if defined _MSC_VER && (_MSC_VER >= 1000)
 #pragma once
@@ -20,9 +20,9 @@ namespace opc
 {
 	struct opc_exception : public std::exception
 	{
-		explicit opc_exception( HRESULT res );
-		explicit opc_exception( LPCOLESTR message );
-		opc_exception( HRESULT res, LPCOLESTR message );
+		explicit opc_exception(HRESULT res);
+		explicit opc_exception(LPCOLESTR message);
+		opc_exception(HRESULT res, LPCOLESTR message);
 		opc_exception(const opc_exception&) = default;
 
 		virtual LPCOLESTR ole_what() const;
@@ -31,9 +31,9 @@ namespace opc
 	private:
 		opc_exception& operator=(const opc_exception&) = delete;
 
-		std::basic_string< OLECHAR > message_;
+		std::basic_string<OLECHAR> message_;
 		const HRESULT result_;
 	};
-}
+} // namespace opc
 
-#endif //OPC_EXCEPTION_HPP
+#endif // OPC_EXCEPTION_HPP
