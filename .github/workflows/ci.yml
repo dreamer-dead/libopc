@@ -39,7 +39,8 @@ jobs:
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALLDIR=%%i"
-          call "%VSINSTALLDIR%\Common7\Tools\VsDevCmd.bat" -arch=x86 -host_arch=amd64 || exit /b 1
+          call "%VSINSTALLDIR%\VC\Auxiliary\Build\vcvarsall.bat" amd64_x86 || exit /b 1
+          where cl || exit /b 1
           where clang-tidy || set "PATH=%VSINSTALLDIR%\VC\Tools\Llvm\x64\bin;%PATH%"
           clang-tidy --version || exit /b 1
           cmake -S . -B build-tidy -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DLIBOPC_BUILD_TESTS=OFF -DLIBOPC_ENABLE_CLANG_TIDY=ON || exit /b 1
