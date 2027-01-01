@@ -1,0 +1,3 @@
+# MIDL-generated OPC COM headers and stubs; do not reformat.
+DisableFormat: true
+SortIncludes: Never
