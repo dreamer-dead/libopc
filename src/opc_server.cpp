@@ -1,3 +1,5 @@
+#include <utility>
+
 #include "opc_exception.hpp"
 #include "opc_group.hpp"
 #include "opc_log.hpp"
@@ -6,7 +8,15 @@
 
 namespace opc
 {
-	void da_server::get_status(da_server::status& stat)
+	da_server::da_server(ATL::CComPtr<IOPCServer> srv) : opc_server_(std::move(srv))
+	{
+		if (!opc_server_)
+		{
+			throw opc_exception(E_INVALIDARG, OLESTR("Invalid IOPCServer pointer"));
+		}
+	}
+
+	void da_server::get_status(da_server::status& stat) const
 	{
 		cotask_holder<OPCSERVERSTATUS> serverStatus;
 		HRESULT result = opc_server_->GetStatus(serverStatus.addr());
@@ -29,6 +39,10 @@ namespace opc
 			lstrcpynW(stat.vendorInfo, serverStatus->szVendorInfo,
 			          sizeof(stat.vendorInfo) / sizeof(stat.vendorInfo[0]));
 			::CoTaskMemFree(serverStatus->szVendorInfo);
+		}
+		else
+		{
+			stat.vendorInfo[0] = L'\0';
 		}
 	}
 

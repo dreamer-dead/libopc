@@ -19,31 +19,41 @@ namespace opc
 {
 	class group;
 
-	struct da_server
+	class da_server
 	{
+	public:
 		struct status
 		{
-			FILETIME ftStartTime;
-			FILETIME ftCurrentTime;
-			FILETIME ftLastUpdateTime;
-			OPCSERVERSTATE dwServerState;
-			DWORD dwGroupCount;
-			DWORD dwBandWidth;
-			WORD wMajorVersion;
-			WORD wMinorVersion;
-			WORD wBuildNumber;
-			WCHAR vendorInfo[128];
+			FILETIME ftStartTime{};
+			FILETIME ftCurrentTime{};
+			FILETIME ftLastUpdateTime{};
+			OPCSERVERSTATE dwServerState = OPC_STATUS_FAILED;
+			DWORD dwGroupCount = 0;
+			DWORD dwBandWidth = 0;
+			WORD wMajorVersion = 0;
+			WORD wMinorVersion = 0;
+			WORD wBuildNumber = 0;
+			WCHAR vendorInfo[128]{};
 		};
 
-		ATL::CComPtr<IOPCServer> opc_server_;
+		da_server() = delete;
+		explicit da_server(ATL::CComPtr<IOPCServer> srv);
+		~da_server() = default;
 
-		explicit da_server(ATL::CComPtr<IOPCServer>& srv) : opc_server_(srv) {}
+		da_server(const da_server&) = delete;
+		da_server& operator=(const da_server&) = delete;
+
+		da_server(da_server&&) noexcept = default;
+		da_server& operator=(da_server&&) noexcept = default;
 
 		IOPCServer* get_server() const { return opc_server_; }
 
-		void get_status(status& stat);
+		void get_status(status& stat) const;
 
 		group* add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT dead_band);
+
+	private:
+		ATL::CComPtr<IOPCServer> opc_server_;
 	};
 } // namespace opc
 
