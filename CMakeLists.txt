@@ -64,7 +64,7 @@ set_target_properties(libopc PROPERTIES
 if(LIBOPC_ENABLE_CLANG_TIDY)
     find_program(CLANG_TIDY_EXE NAMES clang-tidy REQUIRED)
     set_target_properties(libopc PROPERTIES
-        CXX_CLANG_TIDY "${CLANG_TIDY_EXE};--extra-arg=--target=i686-pc-windows-msvc"
+        CXX_CLANG_TIDY "${CLANG_TIDY_EXE};--extra-arg=--target=i686-pc-windows-msvc;--extra-arg=/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH;--extra-arg=-Xclang;--extra-arg=-fexceptions;--extra-arg=-Xclang;--extra-arg=-fcxx-exceptions"
     )
 endif()
 

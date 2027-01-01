@@ -48,7 +48,7 @@ namespace opc
 
 		OPCHANDLE client() const { return client_; }
 
-		LPCWSTR name() const { return &name_[0]; }
+		LPCWSTR name() const { return name_.data(); }
 
 	protected:
 		group& owner_;

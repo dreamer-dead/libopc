@@ -50,7 +50,7 @@ namespace opc
 			this->remove(true);
 			this->disable_callback();
 		}
-		catch (...)
+		catch (...) // NOLINT(bugprone-empty-catch)
 		{
 		}
 	}
@@ -104,7 +104,7 @@ namespace opc
 	{
 		if (data_changed_ptr_)
 		{
-			if (item* it = reinterpret_cast<item*>(client))
+			if (item* it = reinterpret_cast<item*>(client)) // NOLINT(performance-no-int-to-ptr)
 			{
 				data_changed_ptr_->data_changed(it, item::data(ft, qual, v, S_OK));
 			}

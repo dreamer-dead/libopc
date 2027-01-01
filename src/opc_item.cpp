@@ -7,12 +7,12 @@ namespace opc
 {
 	item::item(LPCWSTR name, bool active, group& g) : owner_(g), name_(lstrlenW(name) + 1)
 	{
-		lstrcpynW(&name_[0], name, static_cast<int>(name_.size()));
+		lstrcpynW(name_.data(), name, static_cast<int>(name_.size()));
 
 		client_ = OPCHANDLE(intptr_t(this));
 
 		OPCITEMDEF itemDef;
-		itemDef.szItemID = &name_[0];
+		itemDef.szItemID = name_.data();
 		itemDef.szAccessPath = nullptr;
 		itemDef.bActive = active ? TRUE : FALSE;
 		itemDef.hClient = client_;
