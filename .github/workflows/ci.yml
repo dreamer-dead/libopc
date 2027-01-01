@@ -27,6 +27,24 @@ jobs:
           find src tests -path src/opc -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
             | xargs -0 clang-format --dry-run --Werror
 
+  clang-tidy:
+    name: Static Analysis (clang-tidy)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run clang-tidy (Win32)
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALLDIR=%%i"
+          call "%VSINSTALLDIR%\Common7\Tools\VsDevCmd.bat" -arch=x86 -host_arch=amd64
+          where clang-tidy || set "PATH=%VSINSTALLDIR%\VC\Tools\Llvm\x64\bin;%PATH%"
+          clang-tidy --version
+          cmake -S . -B build-tidy -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DLIBOPC_BUILD_TESTS=OFF -DLIBOPC_ENABLE_CLANG_TIDY=ON
+          cmake --build build-tidy --parallel
+
   build-and-test:
     name: MSVC Win32 (${{ matrix.build_type }})
     runs-on: windows-latest

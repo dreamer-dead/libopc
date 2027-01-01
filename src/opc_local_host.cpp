@@ -8,7 +8,7 @@ namespace opc
 {
 	local_host::local_host()
 	{
-		HRESULT result = ::CoCreateInstance(CLSID_StdComponentCategoriesMgr, NULL, CLSCTX_INPROC_SERVER,
+		HRESULT result = ::CoCreateInstance(CLSID_StdComponentCategoriesMgr, nullptr, CLSCTX_INPROC_SERVER,
 		                                    IID_ICatInformation, (void**)&root_);
 		if (FAILED(result))
 		{
@@ -22,7 +22,7 @@ namespace opc
 
 		CATID Implist[1] = {cat_id};
 		ATL::CComPtr<IEnumCLSID> iEnum;
-		HRESULT result = root_->EnumClassesOfCategories(1, Implist, 0, NULL, &iEnum);
+		HRESULT result = root_->EnumClassesOfCategories(1, Implist, 0, nullptr, &iEnum);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed to get enum for categeories"));
@@ -39,15 +39,13 @@ namespace opc
 			{
 				throw opc_exception(res, OLESTR("Failed to get ProgId from ClassId"));
 			}
-			else
-			{
-				DWPRINT(L"progId = %s\n", progID);
-				if (lstrcmpW(progID.get(), server_name) == 0)
-				{
-					server_id = glist;
 
-					return;
-				}
+			DWPRINT(L"progId = %s\n", progID);
+			if (lstrcmpW(progID.get(), server_name) == 0)
+			{
+				server_id = glist;
+
+				return;
 			}
 		}
 	}
@@ -56,14 +54,14 @@ namespace opc
 	{
 		ATL::CComPtr<IClassFactory> class_factory_ptr;
 		HRESULT result =
-		    ::CoGetClassObject(clsid, CLSCTX_LOCAL_SERVER, NULL, IID_IClassFactory, (void**)&class_factory_ptr);
+		    ::CoGetClassObject(clsid, CLSCTX_LOCAL_SERVER, nullptr, IID_IClassFactory, (void**)&class_factory_ptr);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed get Class factory"));
 		}
 
 		ATL::CComPtr<IUnknown> unknown_ptr;
-		result = class_factory_ptr->CreateInstance(NULL, IID_IUnknown, (void**)&unknown_ptr);
+		result = class_factory_ptr->CreateInstance(nullptr, IID_IUnknown, (void**)&unknown_ptr);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed get create OPC server ref"));

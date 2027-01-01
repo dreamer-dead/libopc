@@ -43,7 +43,7 @@ namespace opc
 
 		void get_status(status& stat);
 
-		group* add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT deadBand);
+		group* add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT dead_band);
 	};
 } // namespace opc
 

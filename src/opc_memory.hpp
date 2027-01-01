@@ -21,7 +21,7 @@ namespace opc
 
 		IMalloc* memory_manager_;
 
-		virtual ~memory_manager() {}
+		virtual ~memory_manager() = default;
 	};
 
 	template <typename T>
@@ -30,9 +30,9 @@ namespace opc
 		T* value;
 		memory_manager& manager;
 
-		memory_holder(memory_manager& m, T* const v) : manager(m), value(v) {}
+		memory_holder(memory_manager& m, T* const v) : value(v), manager(m) {}
 
-		memory_holder(memory_manager& m) : manager(m), value(NULL) {}
+		explicit memory_holder(memory_manager& m) : value(nullptr), manager(m) {}
 
 		T* get() const { return value; }
 
@@ -44,7 +44,7 @@ namespace opc
 
 		~memory_holder()
 		{
-			if (NULL != value)
+			if (nullptr != value)
 				manager.free(value);
 		}
 	};
@@ -56,7 +56,7 @@ namespace opc
 
 		cotask_holder(T* const v) : value(v) {}
 
-		cotask_holder() : value(NULL) {}
+		cotask_holder() : value(nullptr) {}
 
 		T* get() const { return value; }
 
@@ -70,10 +70,10 @@ namespace opc
 
 		~cotask_holder()
 		{
-			if (NULL != value)
+			if (nullptr != value)
 			{
 				::CoTaskMemFree(value);
-				value = NULL;
+				value = nullptr;
 			}
 		}
 	};

@@ -13,11 +13,11 @@ namespace opc
 
 		OPCITEMDEF itemDef;
 		itemDef.szItemID = &name_[0];
-		itemDef.szAccessPath = NULL;
+		itemDef.szAccessPath = nullptr;
 		itemDef.bActive = active ? TRUE : FALSE;
 		itemDef.hClient = client_;
 		itemDef.dwBlobSize = 0;
-		itemDef.pBlob = NULL;
+		itemDef.pBlob = nullptr;
 		itemDef.vtRequestedDataType = VT_EMPTY;
 
 		cotask_holder<HRESULT> itemResult;
@@ -43,7 +43,7 @@ namespace opc
 		access_rights_ = itemDetails[0].dwAccessRights;
 	}
 
-	item::data::data(const FILETIME& time, WORD qual, VARIANT val, HRESULT err)
+	item::data::data(const FILETIME& time, WORD qual, const VARIANT& val, HRESULT err)
 	{
 		vDataValue.vt = VT_EMPTY;
 		HRESULT result = VariantCopy(&vDataValue, &val);

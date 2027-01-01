@@ -16,12 +16,9 @@ namespace opc
 			// localhost
 			return make_local_host();
 		}
-		else
-		{
-			// remote host
 
-			return new remote_host(address);
-		}
+		// remote host
+		return new remote_host(address);
 	}
 
 	host* make_local_host()

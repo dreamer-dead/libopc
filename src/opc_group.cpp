@@ -12,8 +12,9 @@ namespace opc
 	    : name_(name), server_ptr_(serverPtr)
 	{
 		DWORD rev_update_ms = 0;
-		HRESULT result = server_ptr_->AddGroup(name, (active ? TRUE : FALSE), updateMs, 0, 0, &deadBand, 0, &handle_,
-		                                       &rev_update_ms, IID_IOPCGroupStateMgt, (LPUNKNOWN*)&state_mgt_);
+		HRESULT result =
+		    server_ptr_->AddGroup(name, (active ? TRUE : FALSE), updateMs, 0, nullptr, &deadBand, 0, &handle_,
+			                      &rev_update_ms, IID_IOPCGroupStateMgt, (LPUNKNOWN*)&state_mgt_);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed to Add group"));

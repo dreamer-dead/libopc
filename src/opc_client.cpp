@@ -7,14 +7,14 @@ namespace opc
 {
 	void initialize()
 	{
-		HRESULT result = ::CoInitializeEx(NULL, COINIT_MULTITHREADED);
+		HRESULT result = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("CoInitialize failed"));
 		}
 
-		result = ::CoInitializeSecurity(NULL, -1, NULL, NULL, RPC_C_AUTHN_LEVEL_NONE, RPC_C_IMP_LEVEL_IMPERSONATE, NULL,
-		                                EOAC_NONE, NULL);
+		result = ::CoInitializeSecurity(nullptr, -1, nullptr, nullptr, RPC_C_AUTHN_LEVEL_NONE,
+		                                RPC_C_IMP_LEVEL_IMPERSONATE, nullptr, EOAC_NONE, nullptr);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("CoInitializeSecurity failed"));

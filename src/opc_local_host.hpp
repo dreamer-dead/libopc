@@ -16,7 +16,7 @@ namespace opc
 	struct local_host final : public host_base<ICatInformation>
 	{
 		local_host();
-		~local_host() final {}
+		~local_host() final = default;
 
 	protected:
 		// host_base<ICatInformation> overrides:

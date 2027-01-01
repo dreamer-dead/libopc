@@ -13,7 +13,7 @@ namespace opc
 {
 	namespace detail
 	{
-		static void make_remote_object(LPCOLESTR host_name, const IID requested_class, const IID requested_interface,
+		static void make_remote_object(LPCOLESTR host_name, const IID& requested_class, const IID& requested_interface,
 		                               void** interface_ptr)
 		{
 			/*
@@ -36,18 +36,18 @@ namespace opc
 			COSERVERINFO remoteServerInfo;
 			ZeroMemory(&remoteServerInfo, sizeof(COSERVERINFO));
 			// remoteServerInfo.pAuthInfo = &athn;
-			remoteServerInfo.pAuthInfo = NULL;
+			remoteServerInfo.pAuthInfo = nullptr;
 			remoteServerInfo.pwszName = buffer;
 
 			DWPRINT(L"make_remote_object( %s )\n", host_name);
 
 			MULTI_QI reqInterface;
 			reqInterface.pIID = &requested_interface;
-			reqInterface.pItf = NULL;
+			reqInterface.pItf = nullptr;
 			reqInterface.hr = S_OK;
 
-			HRESULT result =
-			    ::CoCreateInstanceEx(requested_class, NULL, CLSCTX_REMOTE_SERVER, &remoteServerInfo, 1, &reqInterface);
+			HRESULT result = ::CoCreateInstanceEx(requested_class, nullptr, CLSCTX_REMOTE_SERVER, &remoteServerInfo, 1,
+			                                      &reqInterface);
 
 			if (FAILED(result))
 			{
@@ -72,7 +72,7 @@ namespace opc
 
 		CATID Implist[1] = {cat_id};
 		ATL::CComPtr<IEnumCLSID> iEnum;
-		HRESULT result = root_->EnumClassesOfCategories(1, Implist, 0, NULL, &iEnum);
+		HRESULT result = root_->EnumClassesOfCategories(1, Implist, 0, nullptr, &iEnum);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed to get enum for categeories"));
@@ -90,21 +90,19 @@ namespace opc
 			{
 				throw opc_exception(res, OLESTR("Failed to get ProgId from ClassId"));
 			}
-			else
+
+			DWPRINT(L"progId = %s\n", progID);
+			if (lstrcmpW(progID.get(), server_name) == 0)
 			{
-				DWPRINT(L"progId = %s\n", progID);
-				if (lstrcmpW(progID.get(), server_name) == 0)
+				res = root_->CLSIDFromProgID(progID.get(), &server_id);
+
+				if (FAILED(res))
 				{
-					res = root_->CLSIDFromProgID(progID.get(), &server_id);
-
-					if (FAILED(res))
-					{
-						throw opc_exception(
-						    res, OLESTR("IOPCServerList::CLSIDFromProgID - Failed to get ClassId from ProgId"));
-					}
-
-					return;
+					throw opc_exception(res,
+					                    OLESTR("IOPCServerList::CLSIDFromProgID - Failed to get ClassId from ProgId"));
 				}
+
+				return;
 			}
 		}
 	}

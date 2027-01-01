@@ -25,16 +25,16 @@ namespace opc
 	{
 		struct data
 		{
-			FILETIME ftTimeStamp;
-			WORD wQuality;
-			VARIANT vDataValue;
-			HRESULT error;
+			FILETIME ftTimeStamp{};
+			WORD wQuality = 0;
+			VARIANT vDataValue{};
+			HRESULT error = S_OK;
 
 			explicit data(HRESULT err) : error(err) { vDataValue.vt = VT_EMPTY; }
 
 			data() { vDataValue.vt = VT_EMPTY; }
 
-			data(const FILETIME& time, WORD qual, VARIANT val, HRESULT err);
+			data(const FILETIME& time, WORD qual, const VARIANT& val, HRESULT err);
 
 			~data() { VariantClear(&vDataValue); }
 
@@ -67,7 +67,7 @@ namespace opc
 
 	struct item_data_changed
 	{
-		virtual ~item_data_changed() {}
+		virtual ~item_data_changed() = default;
 
 		virtual void data_changed(item* it, const item::data& update) = 0;
 	};
