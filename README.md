@@ -96,7 +96,7 @@ Static analysis is configured via [`.clang-tidy`](.clang-tidy) (`bugprone-*`, `c
 Because `libopc` depends on Win32/COM/ATL headers, run `clang-tidy` from a 32-bit Visual Studio Developer Command Prompt (`x86`) with Ninja and `LIBOPC_ENABLE_CLANG_TIDY=ON`:
 
 ```cmd
-cmake -S . -B build-tidy -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DLIBOPC_BUILD_TESTS=OFF -DLIBOPC_ENABLE_CLANG_TIDY=ON
+cmake -S . -B build-tidy -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DLIBOPC_BUILD_TESTS=OFF -DLIBOPC_ENABLE_CLANG_TIDY=ON
 cmake --build build-tidy --parallel
 ```
 
