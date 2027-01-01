@@ -1,3 +1,5 @@
+#include <objbase.h>
+
 #include "opc_exception.hpp"
 
 namespace

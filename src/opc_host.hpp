@@ -9,9 +9,10 @@
 #ifndef OPC_HOST_HPP
 #define OPC_HOST_HPP
 
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
-#include <comdef.h>
 #include <atlbase.h>
 
 #include "OPC/opcda.h"
