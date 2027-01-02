@@ -12,6 +12,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstddef>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -170,12 +171,12 @@ TEST(LiveOpcServerTest, ReadsScalarStringAndArrayTagsFromCache)
 	auto grp = server->add_group(L"CacheReadGroup", true, 50, 0.0f);
 	ASSERT_NE(grp, nullptr);
 
-	opc::item* zuzu = grp->add_item(L"zuzu", true);
-	opc::item* lulu = grp->add_item(L"lulu", true);
-	opc::item* quiet = grp->add_item(L"quiet", true);
-	opc::item* text = grp->add_item(L"string", true);
-	opc::item* arr = grp->add_item(L"array", true);
-	opc::item* nested = grp->add_item(L"Tree/qw/qq", true);
+	std::shared_ptr<opc::item> zuzu = grp->add_item(L"zuzu", true);
+	std::shared_ptr<opc::item> lulu = grp->add_item(L"lulu", true);
+	std::shared_ptr<opc::item> quiet = grp->add_item(L"quiet", true);
+	std::shared_ptr<opc::item> text = grp->add_item(L"string", true);
+	std::shared_ptr<opc::item> arr = grp->add_item(L"array", true);
+	std::shared_ptr<opc::item> nested = grp->add_item(L"Tree/qw/qq", true);
 
 	ASSERT_NE(zuzu, nullptr);
 	ASSERT_NE(lulu, nullptr);
@@ -185,7 +186,7 @@ TEST(LiveOpcServerTest, ReadsScalarStringAndArrayTagsFromCache)
 	ASSERT_NE(nested, nullptr);
 
 	opc::item::data zuzu_data;
-	ASSERT_NO_THROW(read_until_good_cache(zuzu, zuzu_data, std::chrono::seconds(2)));
+	ASSERT_NO_THROW(read_until_good_cache(zuzu.get(), zuzu_data, std::chrono::seconds(2)));
 	EXPECT_EQ(zuzu_data.value.vt, VT_R8);
 	EXPECT_EQ(zuzu_data.quality, OPC_QUALITY_GOOD);
 	EXPECT_TRUE(zuzu_data.timestamp.dwHighDateTime != 0 || zuzu_data.timestamp.dwLowDateTime != 0);
@@ -259,20 +260,20 @@ TEST(LiveOpcServerTest, ReceivesOutOfProcessDataChangeCallbacks)
 	auto grp = server->add_group(L"CallbackGroup", true, 50, 0.0f);
 	ASSERT_NE(grp, nullptr);
 
-	opc::item* zuzu = grp->add_item(L"zuzu", true);
+	std::shared_ptr<opc::item> zuzu = grp->add_item(L"zuzu", true);
 	ASSERT_NE(zuzu, nullptr);
 
 	LiveDataChangedSink sink;
 	ASSERT_NO_THROW(grp->enable_callback(&sink));
 
-	const auto updates = sink.wait_for_distinct_doubles(zuzu, 3, std::chrono::seconds(5));
+	const auto updates = sink.wait_for_distinct_doubles(zuzu.get(), 3, std::chrono::seconds(5));
 
 	ASSERT_NO_THROW(grp->disable_callback());
 
 	std::vector<double> values;
 	for (const auto& entry : updates)
 	{
-		EXPECT_EQ(entry.item_ptr, zuzu);
+		EXPECT_EQ(entry.item_ptr, zuzu.get());
 		ASSERT_EQ(entry.data.value.vt, VT_R8);
 		EXPECT_EQ(entry.data.quality, OPC_QUALITY_GOOD);
 		EXPECT_TRUE(entry.data.timestamp.dwHighDateTime != 0 || entry.data.timestamp.dwLowDateTime != 0);
@@ -321,7 +322,7 @@ TEST(LiveOpcServerTest, HandlesErrorsAndMismatchedDaVersion)
 	ASSERT_NE(grp, nullptr);
 
 	// LightOPC defines "wr-only" with OPC_WRITEABLE access rights only.
-	opc::item* write_only = grp->add_item(L"wr-only", true);
+	std::shared_ptr<opc::item> write_only = grp->add_item(L"wr-only", true);
 	ASSERT_NE(write_only, nullptr);
 
 	opc::item::data out;
@@ -329,6 +330,53 @@ TEST(LiveOpcServerTest, HandlesErrorsAndMismatchedDaVersion)
 	{
 		write_only->read(out, OPC_DS_CACHE);
 		FAIL() << "Expected opc::opc_exception when reading write-only tag";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_TRUE(FAILED(ex.error_code()));
+	}
+}
+
+TEST(LiveOpcServerTest, SharedItemSurvivesParentGroupDestruction)
+{
+	const std::wstring prog_id = get_test_prog_id();
+
+	auto host = opc::make_local_host();
+	ASSERT_NE(host, nullptr);
+
+	auto server = host->connect(prog_id.c_str(), opc::DA_20);
+	ASSERT_NE(server, nullptr);
+
+	std::shared_ptr<opc::item> lulu;
+	{
+		auto grp = server->add_group(L"TransientLiveGroup", true, 50, 0.0f);
+		ASSERT_NE(grp, nullptr);
+
+		lulu = grp->add_item(L"lulu", true);
+		ASSERT_NE(lulu, nullptr);
+		EXPECT_EQ(lulu.use_count(), 2);
+
+		opc::item::data live_data;
+		ASSERT_NO_THROW(read_until_good_cache(lulu.get(), live_data, std::chrono::seconds(2)));
+		EXPECT_EQ(live_data.value.vt, VT_I2);
+		EXPECT_EQ(live_data.value.iVal, 78);
+	}
+
+	// Verify LightOPC removed the server-side group.
+	opc::da_server::status status{};
+	ASSERT_NO_THROW(server->get_status(status));
+	EXPECT_EQ(status.group_count, 0U);
+
+	// The retained shared_ptr<item> remains safe to inspect (no dangling group&),
+	// and reading against the removed group fails cleanly with a COM error.
+	EXPECT_EQ(lulu.use_count(), 1);
+	EXPECT_STREQ(lulu->name(), L"lulu");
+
+	opc::item::data stale_data;
+	try
+	{
+		lulu->read(stale_data, OPC_DS_CACHE);
+		FAIL() << "Expected opc::opc_exception after parent group destruction";
 	}
 	catch (const opc::opc_exception& ex)
 	{

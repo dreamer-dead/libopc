@@ -63,12 +63,21 @@ namespace opc
 
 	group::~group()
 	{
+		// Unadvise callbacks before destroying items so no RPC OnDataChange can
+		// arrive for a destroyed item.
+		try
+		{
+			this->disable_callback();
+		}
+		catch (...) // NOLINT(bugprone-empty-catch)
+		{
+		}
+
 		this->clear();
 
 		// Prevent any exceptions from our destructor.
 		try
 		{
-			this->disable_callback();
 			this->remove(true);
 		}
 		catch (...) // NOLINT(bugprone-empty-catch)
@@ -84,6 +93,11 @@ namespace opc
 		if (ptr == nullptr)
 		{
 			throw opc::opc_exception(E_INVALIDARG, OLESTR("Invalid ptr!"));
+		}
+
+		if (!item_mgt_)
+		{
+			throw opc::opc_exception(CO_E_OBJNOTCONNECTED, OLESTR("Group has been removed"));
 		}
 
 		ATL::CComPtr<IOPCDataCallback> callback_ptr;
@@ -111,6 +125,11 @@ namespace opc
 		if (ptr == nullptr)
 		{
 			throw opc_exception(E_INVALIDARG, OLESTR("Invalid callback pointer"));
+		}
+
+		if (!item_mgt_)
+		{
+			throw opc_exception(CO_E_OBJNOTCONNECTED, OLESTR("Group has been removed"));
 		}
 
 		if (!data_callback_)
@@ -146,17 +165,19 @@ namespace opc
 
 		if (data_callback_)
 		{
-			if (advise_hint_ != 0)
-			{
-				HRESULT res = ATL::AtlUnadvise(item_mgt_, IID_IOPCDataCallback, advise_hint_);
-
-				if (FAILED(res))
-					throw opc_exception(res, OLESTR("AtlUnadvise failed!"));
-				advise_hint_ = 0;
-			}
-
-			data_callback_.Release();
+			ATL::CComPtr<IOPCDataCallback> callback = std::move(data_callback_);
+			const DWORD cookie = advise_hint_;
+			advise_hint_ = 0;
 			data_changed_ptr_ = nullptr;
+
+			if (cookie != 0 && item_mgt_)
+			{
+				HRESULT res = ATL::AtlUnadvise(item_mgt_, IID_IOPCDataCallback, cookie);
+				if (FAILED(res))
+				{
+					throw opc_exception(res, OLESTR("AtlUnadvise failed!"));
+				}
+			}
 		}
 	}
 
@@ -164,19 +185,22 @@ namespace opc
 	{
 		if (handle_ != 0)
 		{
+			this->disable_callback();
+			sync_io_.Release();
+			item_mgt_.Release();
+			state_mgt_.Release();
 			server_ptr_->RemoveGroup(handle_, force ? TRUE : FALSE);
 			handle_ = 0;
 		}
 	}
 
-	item* group::add_item(LPCWSTR name, bool active)
+	std::shared_ptr<item> group::add_item(LPCWSTR name, bool active)
 	{
 		DWPRINT(L"group::add_item( %ls, %ls )\n", (name ? name : L"(null)"), (active ? L"active" : L"inactive"));
 
-		auto it = std::make_unique<item>(name, active, *this);
-		item* raw = it.get();
-		items_.push_back(std::move(it));
-		return raw;
+		auto it = std::make_shared<item>(name, active, *this);
+		items_.push_back(it);
+		return it;
 	}
 
 	void group::clear()

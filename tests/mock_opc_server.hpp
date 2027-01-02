@@ -152,6 +152,10 @@ namespace test_support
 
 		~MockOpcGroup()
 		{
+			if (destroyed_flag)
+			{
+				*destroyed_flag = true;
+			}
 			VariantClear(&next_read_value);
 			if (connection_point_)
 			{
@@ -159,6 +163,9 @@ namespace test_support
 			}
 		}
 
+		bool* destroyed_flag = nullptr;
+		bool removed = false;
+		int read_calls = 0;
 		HRESULT add_items_hr = S_OK;
 		HRESULT add_items_item_hr = S_OK;
 		HRESULT read_hr = S_OK;
@@ -234,7 +241,12 @@ namespace test_support
 		HRESULT STDMETHODCALLTYPE Read(OPCDATASOURCE dwSource, DWORD dwCount, OPCHANDLE* phServer,
 		                               OPCITEMSTATE** ppItemValues, HRESULT** ppErrors) override
 		{
+			++read_calls;
 			last_read_source = dwSource;
+			if (removed)
+			{
+				return RPC_E_DISCONNECTED;
+			}
 			if (FAILED(read_hr))
 			{
 				return read_hr;
@@ -436,6 +448,10 @@ namespace test_support
 			++remove_group_calls;
 			removed_group_handle = hServerGroup;
 			removed_group_force = bForce;
+			if (last_group)
+			{
+				last_group->removed = true;
+			}
 			return S_OK;
 		}
 

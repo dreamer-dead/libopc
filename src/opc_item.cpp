@@ -30,8 +30,13 @@ namespace
 
 namespace opc
 {
-	item::item(LPCWSTR name, bool active, group& g) : owner_(g), name_(make_item_name_buffer(name))
+	item::item(LPCWSTR name, bool active, group& g) : sync_io_(g.sync_io()), name_(make_item_name_buffer(name))
 	{
+		if (!g.item_mgt() || !sync_io_)
+		{
+			throw opc_exception(CO_E_OBJNOTCONNECTED, OLESTR("Parent group is no longer valid"));
+		}
+
 		client_ = OPCHANDLE(intptr_t(this));
 
 		OPCITEMDEF item_def;
@@ -45,7 +50,7 @@ namespace opc
 
 		cotask_holder<HRESULT> item_result;
 		cotask_holder<OPCITEMRESULT> item_details;
-		HRESULT result = owner_.item_mgt()->AddItems(1, &item_def, item_details.addr(), item_result.addr());
+		HRESULT result = g.item_mgt()->AddItems(1, &item_def, item_details.addr(), item_result.addr());
 		if (FAILED(result))
 		{
 			DWPRINT(L"item::item( %ls ) failed! HR = 0x%lx\n", name, static_cast<unsigned long>(result));
@@ -150,10 +155,15 @@ namespace opc
 
 	void item::read(data& v, OPCDATASOURCE source)
 	{
+		if (!sync_io_)
+		{
+			throw opc_exception(CO_E_OBJNOTCONNECTED, OLESTR("Parent group is no longer valid"));
+		}
+
 		cotask_holder<HRESULT> item_result;
 		cotask_holder<OPCITEMSTATE> item_state;
 
-		HRESULT result = owner_.sync_io()->Read(source, 1, &handle_, item_state.addr(), item_result.addr());
+		HRESULT result = sync_io_->Read(source, 1, &handle_, item_state.addr(), item_result.addr());
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Read failed"));

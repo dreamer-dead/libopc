@@ -61,7 +61,7 @@ namespace opc
 		LPCWSTR name() const { return name_.data(); }
 
 	protected:
-		group& owner_;
+		ATL::CComPtr<IOPCSyncIO> sync_io_;
 
 		// OPC
 		OPCHANDLE handle_ = 0;
