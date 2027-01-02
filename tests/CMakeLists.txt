@@ -16,6 +16,7 @@ add_executable(libopc_tests
     test_main.cpp
     test_utils.cpp
     test_opc_com.cpp
+    test_com_integration.cpp
 )
 
 target_include_directories(libopc_tests
