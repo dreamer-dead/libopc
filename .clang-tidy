@@ -25,3 +25,12 @@ Checks: >
 WarningsAsErrors: '*'
 HeaderFilterRegex: '(include[/\\]opc[/\\](?!idl[/\\])|src[/\\](?!idl[/\\])).*\.hpp$'
 FormatStyle: file
+
+CheckOptions:
+  readability-identifier-naming.LocalVariableCase: lower_case
+  readability-identifier-naming.LocalConstantCase: lower_case
+  readability-identifier-naming.PublicMemberCase: lower_case
+  readability-identifier-naming.ProtectedMemberCase: lower_case
+  readability-identifier-naming.ProtectedMemberSuffix: '_'
+  readability-identifier-naming.PrivateMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: '_'
