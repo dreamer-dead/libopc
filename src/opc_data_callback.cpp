@@ -1,6 +1,7 @@
 #include "opc_data_callback.hpp"
 #include <opc/opc_exception.hpp>
 #include "opc_log.hpp"
+#include "opc_memory.hpp"
 
 namespace
 {
@@ -43,31 +44,7 @@ namespace
 
 namespace opc
 {
-	data_callback::data_callback(group& grp) : group_ptr_(grp.item_mgt()), owner_(grp) {}
-
-	void data_callback::advise()
-	{
-		DPRINT("data_callback::advise()\n");
-
-		// Connecting self as a callback.
-		advise_hint_ = 0;
-		HRESULT res = ATL::AtlAdvise(group_ptr_, this, IID_IOPCDataCallback, &advise_hint_);
-
-		if (FAILED(res))
-			throw opc_exception(res, OLESTR("AtlAdvise failed!"));
-	}
-
-	void data_callback::unadvise()
-	{
-		HRESULT res = ATL::AtlUnadvise(group_ptr_, IID_IOPCDataCallback, advise_hint_);
-
-		/*
-		if ( FAILED(res) )
-		throw opc_exception( res, OLESTR("AtlUnadvise failed!") );
-		//*/
-		(void)res;
-		advise_hint_ = 0;
-	}
+	data_callback::data_callback(group& grp) : owner_(grp) {}
 
 	data_callback::~data_callback() = default;
 
@@ -119,7 +96,6 @@ namespace opc
 		return S_OK;
 	}
 
-	//*
 	STDMETHODIMP data_callback::QueryInterface(REFIID iid, LPVOID* ppInterface)
 	{
 		if (ppInterface == nullptr)
@@ -129,22 +105,21 @@ namespace opc
 
 #if DEBUG_PRINT
 		{
-			cotask_holder str;
+			cotask_holder<OLECHAR> str;
 			if (SUCCEEDED(StringFromIID(iid, str.addr())))
 			{
 				DWPRINT(L"data_callback::QueryInterface( %s )\n", str.get());
 			}
 		}
-
 #endif
 
 		if (iid == IID_IUnknown)
 		{
-			*ppInterface = (IUnknown*)this;
+			*ppInterface = static_cast<IUnknown*>(this);
 		}
 		else if (iid == IID_IOPCDataCallback)
 		{
-			*ppInterface = (IOPCDataCallback*)this;
+			*ppInterface = static_cast<IOPCDataCallback*>(this);
 		}
 		else
 		{
@@ -170,17 +145,13 @@ namespace opc
 	{
 		DPRINT(L"data_callback::Release\n");
 
-		// InternalRelease method not always returns a reference counter.
-		// See http://msdn.microsoft.com/en-us/library/k2dfb2wa(v=vs.80).aspx
-		CComObjectRoot::InternalRelease();
-
-		if (!m_dwRef)
+		const ULONG ref = CComObjectRoot::InternalRelease();
+		if (ref == 0)
 		{
 			delete this;
 			return 0;
 		}
 
-		return m_dwRef;
+		return ref;
 	}
-	//*/
 } // namespace opc

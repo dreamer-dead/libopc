@@ -83,13 +83,14 @@ namespace opc
 			throw opc::opc_exception(res, OLESTR("ptr->QueryInterface( IID_IOPCDataCallback ) failed!"));
 		}
 
-		advise_hint_ = 0;
-		res = ATL::AtlAdvise(item_mgt_, callback_ptr, IID_IOPCDataCallback, &advise_hint_);
+		DWORD cookie = 0;
+		res = ATL::AtlAdvise(item_mgt_, callback_ptr, IID_IOPCDataCallback, &cookie);
 		if (FAILED(res))
 		{
 			throw opc_exception(res, OLESTR("AtlAdvise failed!"));
 		}
 
+		advise_hint_ = cookie;
 		data_callback_ = std::move(callback_ptr);
 	}
 
@@ -104,13 +105,17 @@ namespace opc
 
 		if (!data_callback_)
 		{
-			advise_hint_ = 0;
-			std::unique_ptr<data_callback> dc(new data_callback(*this));
+			ATL::CComPtr<IOPCDataCallback> dc(new data_callback(*this));
+			DWORD cookie = 0;
+			HRESULT res = ATL::AtlAdvise(item_mgt_, dc, IID_IOPCDataCallback, &cookie);
+			if (FAILED(res))
+			{
+				throw opc_exception(res, OLESTR("AtlAdvise failed!"));
+			}
 
-			dc->advise();
-
+			advise_hint_ = cookie;
 			data_changed_ptr_ = ptr;
-			data_callback_ = dc.release();
+			data_callback_ = std::move(dc);
 		}
 	}
 
@@ -141,7 +146,6 @@ namespace opc
 			}
 
 			data_callback_.Release();
-			data_callback_ = nullptr;
 			data_changed_ptr_ = nullptr;
 		}
 	}
