@@ -67,22 +67,11 @@ set(LIGHTOPC_C_AS_CXX_SOURCES
 
 set_source_files_properties(${LIGHTOPC_C_AS_CXX_SOURCES} PROPERTIES LANGUAGE CXX)
 
-set(UNILOG_SYNC_SOURCES
-    "${UNILOG_DIR}/condsb.c"
-    "${UNILOG_DIR}/lwsynch.c"
-    "${UNILOG_DIR}/rwlock.c"
-)
-
-set(OPC_IID_SOURCES
-    "${OPC_DIR}/opccomn_i.c"
-    "${OPC_DIR}/opcda_i.c"
-)
-
+# Note: losynch.c includes unilog/{condsb,lwsynch,rwlock}.c directly, and
+# servunk.cpp includes opc/{opccomn_i,opcda_i}.c directly.
 add_executable(lopcsamp
     ${LIGHTOPC_CXX_SOURCES}
     ${LIGHTOPC_C_AS_CXX_SOURCES}
-    ${UNILOG_SYNC_SOURCES}
-    ${OPC_IID_SOURCES}
     "${LIGHTOPC_DIR}/sample.cpp"
 )
 
