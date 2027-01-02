@@ -301,7 +301,7 @@ TEST(LiveOpcServerTest, HandlesErrorsAndMismatchedDaVersion)
 	}
 	catch (const opc::opc_exception& ex)
 	{
-		EXPECT_EQ(ex.error(), REGDB_E_CLASSNOTREG);
+		EXPECT_EQ(ex.error_code(), REGDB_E_CLASSNOTREG);
 	}
 
 	try
@@ -311,7 +311,7 @@ TEST(LiveOpcServerTest, HandlesErrorsAndMismatchedDaVersion)
 	}
 	catch (const opc::opc_exception& ex)
 	{
-		EXPECT_EQ(ex.error(), REGDB_E_CLASSNOTREG);
+		EXPECT_EQ(ex.error_code(), REGDB_E_CLASSNOTREG);
 	}
 
 	auto server = host->connect(prog_id.c_str(), opc::DA_20);
@@ -332,6 +332,6 @@ TEST(LiveOpcServerTest, HandlesErrorsAndMismatchedDaVersion)
 	}
 	catch (const opc::opc_exception& ex)
 	{
-		EXPECT_TRUE(FAILED(ex.error()));
+		EXPECT_TRUE(FAILED(ex.error_code()));
 	}
 }
