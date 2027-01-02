@@ -81,3 +81,80 @@ jobs:
           name: libopc-win32-${{ matrix.build_type }}
           path: build-ci/${{ matrix.build_type }}/libopc*.lib
           if-no-files-found: error
+
+  live-opc-integration:
+    name: Live OPC DA Server (LightOPC)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout libopc
+        uses: actions/checkout@v7
+
+      - name: Checkout LightOPC server source
+        uses: actions/checkout@v7
+        with:
+          repository: Neo-T/OPCDASrvBasedOnLightOPC
+          ref: cf434e97d25ea8129686fc369e60c95d7d9d9b99
+          path: third_party/lightopc
+
+      - name: Install OPC Core Components (Win32 COM proxy/stub)
+        shell: pwsh
+        run: |
+          $msi = (Resolve-Path "third_party/lightopc/opc_core_components/opc-core-componentsx86.msi").Path
+          $proc = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i `"$msi`" /qn /norestart /L*v opc_core_install.log" -Wait -PassThru
+          Write-Host "msiexec exit code: $($proc.ExitCode)"
+          if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) {
+            if (Test-Path opc_core_install.log) {
+              Get-Content opc_core_install.log -Tail 80
+            }
+            throw "Failed to install OPC Core Components (exit code $($proc.ExitCode))"
+          }
+
+      - name: Build LightOPC sample server (Win32)
+        run: |
+          cmake -S .github/scripts/lightopc -B build-lightopc -A Win32 "-DLIGHTOPC_ROOT=${{ github.workspace }}/third_party/lightopc/DCOM_OPCExample_VS2015"
+          cmake --build build-lightopc --config Release --parallel
+
+      - name: Build libopc live integration tests (Win32)
+        run: |
+          cmake -S . -B build-live -A Win32 -DLIBOPC_BUILD_TESTS=ON -DLIBOPC_BUILD_LIVE_TESTS=ON -DLIBOPC_ENABLE_DEBUG_LOG=ON
+          cmake --build build-live --config Release --target libopc_live_tests --parallel
+
+      - name: Run live integration tests against LightOPC
+        shell: pwsh
+        run: |
+          $serverExe = (Resolve-Path "build-lightopc/Release/lopcsamp.exe").Path
+          $testExe = (Resolve-Path "build-live/tests/Release/libopc_live_tests.exe").Path
+
+          & $serverExe /r
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to register LightOPC server (exit code $LASTEXITCODE)"
+          }
+
+          $serverProc = Start-Process -FilePath $serverExe -ArgumentList "/daemon" -PassThru -RedirectStandardOutput "lightopc_stdout.log" -RedirectStandardError "lightopc_stderr.log"
+          try {
+            Start-Sleep -Seconds 2
+            if ($serverProc.HasExited) {
+              throw "LightOPC server exited prematurely with code $($serverProc.ExitCode)"
+            }
+
+            $env:LIBOPC_TEST_PROGID = "OPC.LightOPC-exe"
+            & $testExe --gtest_color=yes
+            if ($LASTEXITCODE -ne 0) {
+              throw "Live OPC integration tests failed (exit code $LASTEXITCODE)"
+            }
+          } finally {
+            if ($serverProc -and -not $serverProc.HasExited) {
+              Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+              $serverProc.WaitForExit(5000) | Out-Null
+            }
+            if (Test-Path "lightopc_stdout.log") {
+              Write-Host "=== LightOPC stdout ==="
+              Get-Content "lightopc_stdout.log"
+            }
+            if (Test-Path "lightopc_stderr.log") {
+              Write-Host "=== LightOPC stderr ==="
+              Get-Content "lightopc_stderr.log"
+            }
+            & $serverExe /u | Out-Null
+          }

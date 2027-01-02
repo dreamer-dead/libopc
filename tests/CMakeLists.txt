@@ -32,3 +32,16 @@ target_link_libraries(libopc_tests
 
 include(GoogleTest)
 gtest_discover_tests(libopc_tests)
+
+if(LIBOPC_BUILD_LIVE_TESTS)
+    add_executable(libopc_live_tests
+        test_main.cpp
+        test_live_server.cpp
+    )
+
+    target_link_libraries(libopc_live_tests
+        PRIVATE
+            libopc
+            GTest::gtest
+    )
+endif()
