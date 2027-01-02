@@ -90,7 +90,7 @@ find include src tests \( -path include/opc/idl -o -path src/idl \) -prune -o \(
 
 ## Static Analysis (clang-tidy)
 
-Static analysis is configured via [`.clang-tidy`](.clang-tidy) (`bugprone-*`, `clang-analyzer-*`, `performance-*`, `readability-*`, and selected `modernize-*` checks with warnings treated as errors). MIDL-generated files in `include/opc/idl/` and `src/idl/` are excluded via local `.clang-tidy` files.
+Static analysis is configured via [`.clang-tidy`](.clang-tidy) (`bugprone-*`, `clang-analyzer-*`, `performance-*`, `readability-*` including `snake_case` naming for local variables and data members with trailing `_` on private/protected members, and selected `modernize-*` checks with warnings treated as errors). MIDL-generated files in `include/opc/idl/` and `src/idl/` are excluded via local `.clang-tidy` files.
 
 Because `libopc` depends on Win32/COM/ATL headers, run `clang-tidy` from a 32-bit Visual Studio Developer Command Prompt (`x86`) with Ninja and `LIBOPC_ENABLE_CLANG_TIDY=ON`:
 

@@ -19,9 +19,10 @@ namespace opc
 
 		void free(void* p) { memory_manager_->Free(p); }
 
-		IMalloc* memory_manager_;
-
 		virtual ~memory_manager() = default;
+
+	private:
+		IMalloc* memory_manager_;
 	};
 
 	template <typename T>
