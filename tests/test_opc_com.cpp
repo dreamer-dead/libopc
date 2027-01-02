@@ -28,6 +28,7 @@ namespace
 		ATL::CComPtr<IOPCDataCallback> advised_sink;
 		DWORD last_cookie = 0;
 		bool unadvised = false;
+		bool fail_after_qi = false;
 		HRESULT advise_hr = S_OK;
 		HRESULT unadvise_hr = S_OK;
 
@@ -85,15 +86,20 @@ namespace
 			{
 				return E_POINTER;
 			}
-			if (FAILED(advise_hr))
-			{
-				return advise_hr;
-			}
 			ATL::CComPtr<IOPCDataCallback> callback;
 			HRESULT hr = pUnkSink->QueryInterface(IID_IOPCDataCallback, reinterpret_cast<void**>(&callback));
 			if (FAILED(hr))
 			{
 				return CONNECT_E_CANNOTCONNECT;
+			}
+			if (fail_after_qi)
+			{
+				// Releases the temporary QI reference on scope exit before returning failure.
+				return FAILED(advise_hr) ? advise_hr : E_FAIL;
+			}
+			if (FAILED(advise_hr))
+			{
+				return advise_hr;
 			}
 			advised_sink = callback;
 			last_cookie = 42;
@@ -887,6 +893,58 @@ TEST(DataCallbackTest, EnableCallbackReceivesOnDataChange)
 	EXPECT_EQ(listener.last_timestamp.dwHighDateTime, 444u);
 
 	grp->disable_callback();
+	EXPECT_TRUE(cp->unadvised);
+	EXPECT_EQ(cp->advised_sink.p, nullptr);
+}
+
+TEST(DataCallbackTest, FailedAdviseAfterQueryInterfaceDoesNotDoubleFree)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	opc::da_server server(server_com);
+	std::unique_ptr<opc::group> grp = server.add_group(L"FailAdviseGroup", true, 100, 0.0f);
+
+	MockConnectionPoint* cp = mock->last_group->connection_point();
+	cp->fail_after_qi = true;
+	cp->advise_hr = CONNECT_E_ADVISELIMIT;
+
+	RecordingDataChanged listener;
+	try
+	{
+		grp->enable_callback(&listener);
+		FAIL() << "Expected opc_exception when AtlAdvise fails";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), CONNECT_E_ADVISELIMIT);
+	}
+
+	EXPECT_EQ(cp->advised_sink.p, nullptr);
+	EXPECT_FALSE(cp->unadvised);
+}
+
+TEST(DataCallbackTest, DestructorUnadvisesCallback)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	opc::da_server server(server_com);
+	std::unique_ptr<opc::group> grp = server.add_group(L"DtorUnadviseGroup", true, 100, 0.0f);
+
+	MockConnectionPoint* cp = mock->last_group->connection_point();
+	ATL::CComPtr<IConnectionPoint> keep_cp_alive(cp);
+
+	RecordingDataChanged listener;
+	ASSERT_NO_THROW(grp->enable_callback(&listener));
+	ASSERT_NE(cp->advised_sink.p, nullptr);
+	EXPECT_FALSE(cp->unadvised);
+
+	grp.reset();
+	EXPECT_TRUE(cp->unadvised);
+	EXPECT_EQ(cp->advised_sink.p, nullptr);
 }
 
 TEST(DataCallbackTest, EnableCallbackUnkAdvisesAndUnadvises)

@@ -20,22 +20,21 @@
 
 namespace opc
 {
-	class /* ATL_NO_VTABLE */ data_callback : public CComObjectRootEx<CComMultiThreadModel>, public IOPCDataCallback
+	class /* ATL_NO_VTABLE */ data_callback final : public CComObjectRootEx<CComMultiThreadModel>,
+	                                                public IOPCDataCallback
 	{
 	private:
-		DWORD advise_hint_ = 0;
-		ATL::CComPtr<IOPCItemMgt> group_ptr_;
 		group& owner_;
 
-		data_callback(const data_callback&) = delete;
-		data_callback& operator=(const data_callback&) = delete;
-
 	public:
+		data_callback() = delete;
 		explicit data_callback(group& grp);
 		~data_callback();
 
-		void advise();
-		void unadvise();
+		data_callback(const data_callback&) = delete;
+		data_callback& operator=(const data_callback&) = delete;
+		data_callback(data_callback&&) = delete;
+		data_callback& operator=(data_callback&&) = delete;
 
 		// IUnknown:
 		STDMETHOD(QueryInterface)(REFIID iid, LPVOID* ppInterface) override;
@@ -56,4 +55,4 @@ namespace opc
 	};
 } // namespace opc
 
-#endif // OPC_DATACALLBACK_HPP
+#endif // OPC_DATA_CALLBACK_HPP
