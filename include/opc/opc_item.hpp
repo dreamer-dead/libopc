@@ -20,20 +20,20 @@ namespace opc
 	public:
 		struct data
 		{
-			FILETIME ftTimeStamp{};
-			WORD wQuality = 0;
-			VARIANT vDataValue{};
+			FILETIME timestamp{};
+			WORD quality = 0;
+			VARIANT value{};
 			HRESULT error = S_OK;
 
-			data() noexcept { VariantInit(&vDataValue); }
-			explicit data(HRESULT err) noexcept : error(err) { VariantInit(&vDataValue); }
+			data() noexcept { VariantInit(&value); }
+			explicit data(HRESULT err) noexcept : error(err) { VariantInit(&value); }
 			data(const FILETIME& time, WORD qual, const VARIANT& val, HRESULT err);
 
 			data(const data& other);
 			data& operator=(const data& other);
 			data(data&& other) noexcept;
 			data& operator=(data&& other) noexcept;
-			~data() noexcept { VariantClear(&vDataValue); }
+			~data() noexcept { VariantClear(&value); }
 
 			void set(const OPCITEMSTATE& itemState);
 			void set(const FILETIME& time, WORD qual, const VARIANT& val);

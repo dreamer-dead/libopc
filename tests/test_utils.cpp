@@ -210,10 +210,10 @@ TEST(MemoryTest, MemoryHolderNullDoesNotFree)
 TEST(ItemDataTest, DefaultAndErrorConstructors)
 {
 	opc::item::data empty;
-	EXPECT_EQ(empty.vDataValue.vt, VT_EMPTY);
+	EXPECT_EQ(empty.value.vt, VT_EMPTY);
 
 	opc::item::data err_data(E_FAIL);
-	EXPECT_EQ(err_data.vDataValue.vt, VT_EMPTY);
+	EXPECT_EQ(err_data.value.vt, VT_EMPTY);
 	EXPECT_EQ(err_data.error, E_FAIL);
 }
 
@@ -231,12 +231,12 @@ TEST(ItemDataTest, CopiesVariantAndMetadata)
 	opc::item::data data(ft, OPC_QUALITY_GOOD, src, S_OK);
 	VariantClear(&src);
 
-	EXPECT_EQ(data.ftTimeStamp.dwLowDateTime, 12345u);
-	EXPECT_EQ(data.ftTimeStamp.dwHighDateTime, 67890u);
-	EXPECT_EQ(data.wQuality, OPC_QUALITY_GOOD);
+	EXPECT_EQ(data.timestamp.dwLowDateTime, 12345u);
+	EXPECT_EQ(data.timestamp.dwHighDateTime, 67890u);
+	EXPECT_EQ(data.quality, OPC_QUALITY_GOOD);
 	EXPECT_EQ(data.error, S_OK);
-	ASSERT_EQ(data.vDataValue.vt, VT_BSTR);
-	EXPECT_STREQ(data.vDataValue.bstrVal, L"sensor_ok");
+	ASSERT_EQ(data.value.vt, VT_BSTR);
+	EXPECT_STREQ(data.value.bstrVal, L"sensor_ok");
 }
 
 TEST(ItemDataTest, SetFromOpcItemState)
@@ -254,11 +254,11 @@ TEST(ItemDataTest, SetFromOpcItemState)
 	data.set(state);
 	VariantClear(&state.vDataValue);
 
-	EXPECT_EQ(data.ftTimeStamp.dwLowDateTime, 555u);
-	EXPECT_EQ(data.ftTimeStamp.dwHighDateTime, 777u);
-	EXPECT_EQ(data.wQuality, OPC_QUALITY_GOOD);
-	ASSERT_EQ(data.vDataValue.vt, VT_I4);
-	EXPECT_EQ(data.vDataValue.lVal, 1337);
+	EXPECT_EQ(data.timestamp.dwLowDateTime, 555u);
+	EXPECT_EQ(data.timestamp.dwHighDateTime, 777u);
+	EXPECT_EQ(data.quality, OPC_QUALITY_GOOD);
+	ASSERT_EQ(data.value.vt, VT_I4);
+	EXPECT_EQ(data.value.lVal, 1337);
 }
 
 TEST(ItemDataTest, CopyAndMoveBstrWithoutDoubleFree)
@@ -281,33 +281,33 @@ TEST(ItemDataTest, CopyAndMoveBstrWithoutDoubleFree)
 
 	// Copy construction deep-copies the BSTR.
 	opc::item::data copy_ctor(original);
-	ASSERT_EQ(copy_ctor.vDataValue.vt, VT_BSTR);
-	EXPECT_NE(copy_ctor.vDataValue.bstrVal, original.vDataValue.bstrVal);
-	EXPECT_STREQ(copy_ctor.vDataValue.bstrVal, L"hello_bstr");
-	EXPECT_EQ(copy_ctor.wQuality, OPC_QUALITY_GOOD);
+	ASSERT_EQ(copy_ctor.value.vt, VT_BSTR);
+	EXPECT_NE(copy_ctor.value.bstrVal, original.value.bstrVal);
+	EXPECT_STREQ(copy_ctor.value.bstrVal, L"hello_bstr");
+	EXPECT_EQ(copy_ctor.quality, OPC_QUALITY_GOOD);
 
 	// Copy assignment deep-copies and handles self-assignment.
 	opc::item::data copy_assign;
 	copy_assign = original;
-	ASSERT_EQ(copy_assign.vDataValue.vt, VT_BSTR);
-	EXPECT_NE(copy_assign.vDataValue.bstrVal, original.vDataValue.bstrVal);
-	EXPECT_STREQ(copy_assign.vDataValue.bstrVal, L"hello_bstr");
+	ASSERT_EQ(copy_assign.value.vt, VT_BSTR);
+	EXPECT_NE(copy_assign.value.bstrVal, original.value.bstrVal);
+	EXPECT_STREQ(copy_assign.value.bstrVal, L"hello_bstr");
 
 	auto& self_ref = copy_assign;
 	copy_assign = self_ref;
-	ASSERT_EQ(copy_assign.vDataValue.vt, VT_BSTR);
-	EXPECT_STREQ(copy_assign.vDataValue.bstrVal, L"hello_bstr");
+	ASSERT_EQ(copy_assign.value.vt, VT_BSTR);
+	EXPECT_STREQ(copy_assign.value.bstrVal, L"hello_bstr");
 
 	// Move construction transfers ownership and empties source.
 	opc::item::data moved_ctor(std::move(copy_ctor));
-	ASSERT_EQ(moved_ctor.vDataValue.vt, VT_BSTR);
-	EXPECT_STREQ(moved_ctor.vDataValue.bstrVal, L"hello_bstr");
-	EXPECT_EQ(copy_ctor.vDataValue.vt, VT_EMPTY);
+	ASSERT_EQ(moved_ctor.value.vt, VT_BSTR);
+	EXPECT_STREQ(moved_ctor.value.bstrVal, L"hello_bstr");
+	EXPECT_EQ(copy_ctor.value.vt, VT_EMPTY);
 
 	// Move assignment transfers ownership and empties source.
 	opc::item::data moved_assign;
 	moved_assign = std::move(moved_ctor);
-	ASSERT_EQ(moved_assign.vDataValue.vt, VT_BSTR);
-	EXPECT_STREQ(moved_assign.vDataValue.bstrVal, L"hello_bstr");
-	EXPECT_EQ(moved_ctor.vDataValue.vt, VT_EMPTY);
+	ASSERT_EQ(moved_assign.value.vt, VT_BSTR);
+	EXPECT_STREQ(moved_assign.value.bstrVal, L"hello_bstr");
+	EXPECT_EQ(moved_ctor.value.vt, VT_EMPTY);
 }

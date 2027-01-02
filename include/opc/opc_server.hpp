@@ -28,16 +28,16 @@ namespace opc
 	public:
 		struct status
 		{
-			FILETIME ftStartTime{};
-			FILETIME ftCurrentTime{};
-			FILETIME ftLastUpdateTime{};
-			OPCSERVERSTATE dwServerState = OPC_STATUS_FAILED;
-			DWORD dwGroupCount = 0;
-			DWORD dwBandWidth = 0;
-			WORD wMajorVersion = 0;
-			WORD wMinorVersion = 0;
-			WORD wBuildNumber = 0;
-			WCHAR vendorInfo[128]{};
+			FILETIME start_time{};
+			FILETIME current_time{};
+			FILETIME last_update_time{};
+			OPCSERVERSTATE server_state = OPC_STATUS_FAILED;
+			DWORD group_count = 0;
+			DWORD bandwidth = 0;
+			WORD major_version = 0;
+			WORD minor_version = 0;
+			WORD build_number = 0;
+			WCHAR vendor_info[128]{};
 		};
 
 		da_server() = delete;

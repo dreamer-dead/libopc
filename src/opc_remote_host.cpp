@@ -36,21 +36,21 @@ namespace opc
 			WCHAR buffer[MAX_PATH] = {0};
 
 			lstrcpynW(buffer, host_name, MAX_PATH - 1);
-			COSERVERINFO remoteServerInfo;
-			ZeroMemory(&remoteServerInfo, sizeof(COSERVERINFO));
-			// remoteServerInfo.pAuthInfo = &athn;
-			remoteServerInfo.pAuthInfo = nullptr;
-			remoteServerInfo.pwszName = buffer;
+			COSERVERINFO remote_server_info;
+			ZeroMemory(&remote_server_info, sizeof(COSERVERINFO));
+			// remote_server_info.pAuthInfo = &athn;
+			remote_server_info.pAuthInfo = nullptr;
+			remote_server_info.pwszName = buffer;
 
 			DWPRINT(L"make_remote_object( %s )\n", host_name);
 
-			MULTI_QI reqInterface;
-			reqInterface.pIID = &requested_interface;
-			reqInterface.pItf = nullptr;
-			reqInterface.hr = S_OK;
+			MULTI_QI req_interface;
+			req_interface.pIID = &requested_interface;
+			req_interface.pItf = nullptr;
+			req_interface.hr = S_OK;
 
-			HRESULT result = ::CoCreateInstanceEx(requested_class, nullptr, CLSCTX_REMOTE_SERVER, &remoteServerInfo, 1,
-			                                      &reqInterface);
+			HRESULT result = ::CoCreateInstanceEx(requested_class, nullptr, CLSCTX_REMOTE_SERVER, &remote_server_info,
+			                                      1, &req_interface);
 
 			if (FAILED(result))
 			{
@@ -58,13 +58,13 @@ namespace opc
 				throw opc_exception(result, OLESTR("Failed to get remote interface"));
 			}
 
-			if (FAILED(reqInterface.hr))
+			if (FAILED(req_interface.hr))
 			{
-				DPRINT("Interface error %x\n", reqInterface.hr);
-				throw opc_exception(reqInterface.hr, OLESTR("Failed to query remote interface"));
+				DPRINT("Interface error %x\n", req_interface.hr);
+				throw opc_exception(req_interface.hr, OLESTR("Failed to query remote interface"));
 			}
 
-			*interface_ptr = reqInterface.pItf; // avoid ref counter getting incremented again
+			*interface_ptr = req_interface.pItf; // avoid ref counter getting incremented again
 		}
 
 		static std::basic_string<OLECHAR> validate_host_name(LPCOLESTR host_name)
@@ -93,9 +93,9 @@ namespace opc
 
 		DWPRINT(L"get_clsid( %s )\n", server_name);
 
-		CATID Implist[1] = {cat_id};
-		ATL::CComPtr<IEnumCLSID> iEnum;
-		HRESULT result = root_->EnumClassesOfCategories(1, Implist, 0, nullptr, &iEnum);
+		CATID impl_list[1] = {cat_id};
+		ATL::CComPtr<IEnumCLSID> enum_clsid;
+		HRESULT result = root_->EnumClassesOfCategories(1, impl_list, 0, nullptr, &enum_clsid);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed to get enum for categories"));
@@ -103,21 +103,21 @@ namespace opc
 
 		GUID glist{};
 		ULONG actual = 0;
-		while (iEnum->Next(1, &glist, &actual) == S_OK)
+		while (enum_clsid->Next(1, &glist, &actual) == S_OK)
 		{
-			cotask_holder<OLECHAR> progID;
-			cotask_holder<OLECHAR> userType;
-			HRESULT res = root_->GetClassDetails(glist, progID.addr(), userType.addr());
+			cotask_holder<OLECHAR> prog_id;
+			cotask_holder<OLECHAR> user_type;
+			HRESULT res = root_->GetClassDetails(glist, prog_id.addr(), user_type.addr());
 
 			if (FAILED(res))
 			{
 				throw opc_exception(res, OLESTR("Failed to get ProgId from ClassId"));
 			}
 
-			DWPRINT(L"progId = %s\n", progID);
-			if (lstrcmpW(progID.get(), server_name) == 0)
+			DWPRINT(L"progId = %s\n", prog_id);
+			if (lstrcmpW(prog_id.get(), server_name) == 0)
 			{
-				res = root_->CLSIDFromProgID(progID.get(), &server_id);
+				res = root_->CLSIDFromProgID(prog_id.get(), &server_id);
 
 				if (FAILED(res))
 				{
