@@ -2,6 +2,7 @@ libopc
 ======
 
 [![Windows CI](https://github.com/dreamer-dead/libopc/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamer-dead/libopc/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Simple Windows/C++ library for interaction with OPC servers through OPC COM interfaces.
 
@@ -101,3 +102,9 @@ cmake --build build-tidy --parallel
 ## Continuous Integration
 
 Every push to `master` and every pull request runs the Windows CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), which checks C++ formatting with `clang-format` on `ubuntu-latest`, runs `clang-tidy` static analysis on `windows-latest`, and builds and tests both Win32 `Debug` and `Release` configurations on `windows-latest`, uploading the resulting `libopc*.lib` static libraries as workflow artifacts.
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+The MIDL-generated OPC COM interface definitions in `include/opc/idl/` and `src/idl/` originate from the OPC Foundation IDL specifications.
