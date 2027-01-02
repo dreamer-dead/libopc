@@ -14,6 +14,7 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
 endif()
 
 option(LIBOPC_BUILD_TESTS "Build libopc unit tests" ON)
+option(LIBOPC_BUILD_LIVE_TESTS "Build live OPC DA server integration tests" OFF)
 option(LIBOPC_ENABLE_CLANG_TIDY "Run clang-tidy during build" OFF)
 option(LIBOPC_ENABLE_DEBUG_LOG "Enable debug console logging" OFF)
 
