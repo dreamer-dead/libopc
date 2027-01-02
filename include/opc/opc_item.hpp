@@ -11,7 +11,7 @@
 
 #include <vector>
 
-#include "opc_group.hpp"
+#include <opc/opc_group.hpp>
 
 namespace opc
 {

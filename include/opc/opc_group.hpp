@@ -19,7 +19,7 @@
 #include <windows.h>
 #include <atlbase.h>
 
-#include "OPC/opcda.h"
+#include <opc/idl/opcda.h>
 
 namespace opc
 {

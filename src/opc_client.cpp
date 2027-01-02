@@ -1,7 +1,7 @@
 #include <ObjBase.h>
 
-#include "opc_client.hpp"
-#include "opc_exception.hpp"
+#include <opc/opc_client.hpp>
+#include <opc/opc_exception.hpp>
 
 namespace opc
 {

@@ -23,5 +23,5 @@ Checks: >
   modernize-loop-convert
 
 WarningsAsErrors: '*'
-HeaderFilterRegex: 'src[/\\](?!opc[/\\]).*\.hpp$'
+HeaderFilterRegex: '(include[/\\]opc[/\\](?!idl[/\\])|src[/\\](?!idl[/\\])).*\.hpp$'
 FormatStyle: file

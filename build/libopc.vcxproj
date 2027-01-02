@@ -50,7 +50,8 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_WIN32_DCOM;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>..\include;..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_WIN32_DCOM;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -65,7 +66,8 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;_WIN32_DCOM;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>..\include;..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;_WIN32_DCOM;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
       </PrecompiledHeader>
@@ -77,26 +79,26 @@
     </Lib>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\src\opc\opccomn.h" />
-    <ClInclude Include="..\src\opc\opcda.h" />
-    <ClInclude Include="..\src\opc\OpcEnum.h" />
-    <ClInclude Include="..\src\utils\encode.hpp" />
-    <ClInclude Include="..\src\utils\opc_utils.hpp" />
-    <ClInclude Include="..\src\opc_client.hpp" />
+    <ClInclude Include="..\include\opc\idl\opccomn.h" />
+    <ClInclude Include="..\include\opc\idl\opcda.h" />
+    <ClInclude Include="..\include\opc\idl\OpcEnum.h" />
+    <ClInclude Include="..\include\opc\utils\encode.hpp" />
+    <ClInclude Include="..\include\opc\opc_client.hpp" />
+    <ClInclude Include="..\include\opc\opc_exception.hpp" />
+    <ClInclude Include="..\include\opc\opc_group.hpp" />
+    <ClInclude Include="..\include\opc\opc_host.hpp" />
+    <ClInclude Include="..\include\opc\opc_item.hpp" />
+    <ClInclude Include="..\include\opc\opc_server.hpp" />
     <ClInclude Include="..\src\opc_data_callback.hpp" />
-    <ClInclude Include="..\src\opc_exception.hpp" />
-    <ClInclude Include="..\src\opc_group.hpp" />
-    <ClInclude Include="..\src\opc_host.hpp" />
-    <ClInclude Include="..\src\opc_item.hpp" />
     <ClInclude Include="..\src\opc_local_host.hpp" />
+    <ClInclude Include="..\src\opc_log.hpp" />
     <ClInclude Include="..\src\opc_memory.hpp" />
     <ClInclude Include="..\src\opc_remote_host.hpp" />
-    <ClInclude Include="..\src\opc_server.hpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\src\opc\opccomn_i.c" />
-    <ClCompile Include="..\src\opc\opcda_i.c" />
-    <ClCompile Include="..\src\opc\OpcEnum_i.c" />
+    <ClCompile Include="..\src\idl\opccomn_i.c" />
+    <ClCompile Include="..\src\idl\opcda_i.c" />
+    <ClCompile Include="..\src\idl\OpcEnum_i.c" />
     <ClCompile Include="..\src\opc_client.cpp" />
     <ClCompile Include="..\src\opc_data_callback.cpp" />
     <ClCompile Include="..\src\opc_exception.cpp" />

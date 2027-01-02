@@ -7,7 +7,7 @@ Simple Windows/C++ library for interaction with OPC servers through OPC COM inte
 
 ## Prerequisites
 
-- **OS:** Windows (target architecture is **Win32 / x86** — required by the 32-bit MIDL-generated OPC stubs in `src/opc/` and 32-bit `OPCHANDLE`).
+- **OS:** Windows (target architecture is **Win32 / x86** — required by the 32-bit MIDL-generated OPC stubs in `include/opc/idl/` and `src/idl/` and 32-bit `OPCHANDLE`).
 - **Compiler & SDK:** Visual Studio (MSVC with C++17 support) with:
   - **Desktop development with C++** workload (including the Windows SDK)
   - **C++ ATL for latest build tools (x86 & x64)** component (required for `<atlbase.h>` / `<atlcom.h>`)
@@ -65,7 +65,7 @@ You can also invoke the test executable directly (for example, to filter tests):
 
 ## Code Formatting
 
-C++ formatting is enforced via [`.clang-format`](.clang-format) (based on `Microsoft` style with Allman braces, left-aligned `*/&`, tab indentation, and `SortIncludes: Never` for Win32 header safety). Generated MIDL files in `src/opc/` are excluded via `src/opc/.clang-format`.
+C++ formatting is enforced via [`.clang-format`](.clang-format) (based on `Microsoft` style with Allman braces, left-aligned `*/&`, tab indentation, and `SortIncludes: Never` for Win32 header safety). Generated MIDL files in `include/opc/idl/` and `src/idl/` are excluded via local `.clang-format` files.
 
 Install `clang-format` (version 23.1.x matches CI):
 
@@ -80,18 +80,18 @@ python3 -m pip install "clang-format==23.1.*"
 Format all source and test files in-place:
 
 ```bash
-find src tests -path src/opc -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format -i
+find include src tests \( -path include/opc/idl -o -path src/idl \) -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format -i
 ```
 
 Check formatting without modifying files (same check as CI):
 
 ```bash
-find src tests -path src/opc -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format --dry-run --Werror
+find include src tests \( -path include/opc/idl -o -path src/idl \) -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format --dry-run --Werror
 ```
 
 ## Static Analysis (clang-tidy)
 
-Static analysis is configured via [`.clang-tidy`](.clang-tidy) (`bugprone-*`, `clang-analyzer-*`, `performance-*`, `readability-*`, and selected `modernize-*` checks with warnings treated as errors). MIDL-generated files in `src/opc/` are excluded via `src/opc/.clang-tidy`.
+Static analysis is configured via [`.clang-tidy`](.clang-tidy) (`bugprone-*`, `clang-analyzer-*`, `performance-*`, `readability-*`, and selected `modernize-*` checks with warnings treated as errors). MIDL-generated files in `include/opc/idl/` and `src/idl/` are excluded via local `.clang-tidy` files.
 
 Because `libopc` depends on Win32/COM/ATL headers, run `clang-tidy` from a 32-bit Visual Studio Developer Command Prompt (`x86`) with Ninja and `LIBOPC_ENABLE_CLANG_TIDY=ON`:
 

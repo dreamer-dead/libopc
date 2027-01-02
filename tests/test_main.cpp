@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "opc_client.hpp"
+#include <opc/opc_client.hpp>
 
 namespace
 {

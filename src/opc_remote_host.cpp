@@ -3,14 +3,14 @@
 
 #include <atlbase.h>
 
-#include "OPC/OpcEnum.h"
-#include "OPC/opccomn.h"
-#include "OPC/opcda.h"
-#include "opc_exception.hpp"
+#include <opc/idl/OpcEnum.h>
+#include <opc/idl/opccomn.h>
+#include <opc/idl/opcda.h>
+#include <opc/opc_exception.hpp>
 #include "opc_log.hpp"
 #include "opc_memory.hpp"
 #include "opc_remote_host.hpp"
-#include "opc_server.hpp"
+#include <opc/opc_server.hpp>
 
 namespace opc
 {
