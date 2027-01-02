@@ -49,7 +49,9 @@ cmake --build build --config Release --parallel
 
 ## Running Tests
 
-The test suite uses GoogleTest with real Win32 COM initialization and in-process mock OPC COM objects, so no third-party OPC DA server needs to be installed.
+`libopc` has a three-tier test suite (unit tests, hermetic COM + Registry integration tests, and optional live third-party OPC DA server tests) — see [docs/testing.md](docs/testing.md) for a full breakdown of what each layer covers and how to run the standalone server tests.
+
+By default, `libopc_tests` runs both unit tests and hermetic COM + Registry integration tests with no third-party OPC DA server required:
 
 Run all tests with CTest:
 
@@ -108,7 +110,7 @@ cmake --build build-tidy --parallel
 
 ## Continuous Integration
 
-Every push to `master` and every pull request runs the Windows CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), which checks C++ formatting with `clang-format` on `ubuntu-latest`, runs `clang-tidy` static analysis on `windows-latest`, and builds and tests both Win32 `Debug` and `Release` configurations on `windows-latest`, uploading the resulting `libopc*.lib` static libraries as workflow artifacts.
+Every push to `master` and every pull request runs the Windows CI workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), which checks C++ formatting with `clang-format` on `ubuntu-latest`, runs `clang-tidy` static analysis on `windows-latest`, builds and tests both Win32 `Debug` and `Release` configurations (uploading `libopc*.lib` artifacts), and runs an end-to-end integration job against a real out-of-process LightOPC DA 2.0 server (`Live OPC DA Server (LightOPC)`).
 
 ## License
 
