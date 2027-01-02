@@ -47,7 +47,7 @@ namespace opc
 
 		void remove(bool force);
 
-		item* add_item(LPCWSTR name, bool active);
+		std::shared_ptr<item> add_item(LPCWSTR name, bool active);
 		void clear();
 
 		void enable_callback(item_data_changed* ptr);
@@ -66,7 +66,7 @@ namespace opc
 
 		std::wstring name_;
 		ATL::CComPtr<IOPCServer> server_ptr_;
-		std::list<std::unique_ptr<item>> items_;
+		std::list<std::shared_ptr<item>> items_;
 		item_data_changed* data_changed_ptr_ = nullptr;
 
 		// OPC

@@ -230,10 +230,10 @@ TEST(GroupAndItemTest, AddGroupAddItemAndReadValue)
 		EXPECT_EQ(mock->last_added_update_rate, 250u);
 		EXPECT_FLOAT_EQ(mock->last_added_deadband, 0.5f);
 
-		opc::item* it = grp->add_item(L"Random.Int4", true);
+		std::shared_ptr<opc::item> it = grp->add_item(L"Random.Int4", true);
 		ASSERT_NE(it, nullptr);
 		EXPECT_STREQ(it->name(), L"Random.Int4");
-		EXPECT_EQ(it->client(), static_cast<OPCHANDLE>(reinterpret_cast<intptr_t>(it)));
+		EXPECT_EQ(it->client(), static_cast<OPCHANDLE>(reinterpret_cast<intptr_t>(it.get())));
 
 		ASSERT_NE(mock->last_group, nullptr);
 		mock->last_group->next_read_value.vt = VT_I4;
@@ -288,7 +288,7 @@ TEST(GroupAndItemTest, ErrorPropagationOnAddGroupAddItemAndRead)
 
 	mock->last_group->add_items_hr = S_OK;
 	mock->last_group->add_items_item_hr = S_OK;
-	opc::item* it = grp->add_item(L"ValidItem", true);
+	std::shared_ptr<opc::item> it = grp->add_item(L"ValidItem", true);
 	ASSERT_NE(it, nullptr);
 
 	mock->last_group->read_hr = E_FAIL;
@@ -321,7 +321,7 @@ TEST(GroupAndItemTest, GroupSurvivesDaServerDestruction)
 	// Destroy da_server while group is still alive; group holds its own COM reference.
 	server.reset();
 
-	opc::item* it = grp->add_item(L"Tag.Value", true);
+	std::shared_ptr<opc::item> it = grp->add_item(L"Tag.Value", true);
 	ASSERT_NE(it, nullptr);
 	mock->last_group->next_read_value.vt = VT_I4;
 	mock->last_group->next_read_value.lVal = 42;
@@ -332,6 +332,193 @@ TEST(GroupAndItemTest, GroupSurvivesDaServerDestruction)
 
 	grp.reset();
 	EXPECT_EQ(mock->remove_group_calls, 1);
+}
+
+TEST(GroupAndItemTest, ItemSurvivesParentGroupDestructionWithoutLeakingComGroup)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	opc::da_server server(server_com);
+
+	bool group_destroyed = false;
+	std::shared_ptr<opc::item> orphan_item;
+	OPCHANDLE saved_client = 0;
+
+	{
+		std::unique_ptr<opc::group> grp = server.add_group(L"ShortLivedGroup", true, 100, 0.0f);
+		ASSERT_NE(grp, nullptr);
+		ASSERT_NE(mock->last_group, nullptr);
+		mock->last_group->destroyed_flag = &group_destroyed;
+		mock->last_group->next_read_value.vt = VT_I4;
+		mock->last_group->next_read_value.lVal = 123;
+
+		orphan_item = grp->add_item(L"Tag.Orphan", true);
+		ASSERT_NE(orphan_item, nullptr);
+		EXPECT_EQ(orphan_item.use_count(), 2);
+		saved_client = orphan_item->client();
+
+		opc::item::data value;
+		ASSERT_NO_THROW(orphan_item->read(value, OPC_DS_CACHE));
+		EXPECT_EQ(value.value.lVal, 123);
+		EXPECT_EQ(mock->last_group->read_calls, 1);
+	}
+
+	// Parent group called RemoveGroup and dropped its item reference, while the retained
+	// shared_ptr<item> keeps its own COM IOPCSyncIO reference until released.
+	EXPECT_FALSE(group_destroyed);
+	EXPECT_EQ(mock->remove_group_calls, 1);
+	EXPECT_EQ(orphan_item.use_count(), 1);
+
+	// Local metadata remains valid and safe to inspect (no dangling group&).
+	EXPECT_STREQ(orphan_item->name(), L"Tag.Orphan");
+	EXPECT_EQ(orphan_item->client(), saved_client);
+
+	// Reading after parent group removal propagates the server's COM disconnect error cleanly.
+	opc::item::data after_destroy;
+	try
+	{
+		orphan_item->read(after_destroy, OPC_DS_CACHE);
+		FAIL() << "Expected opc_exception after parent group destruction";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), RPC_E_DISCONNECTED);
+	}
+
+	// Releasing the last shared_ptr<item> releases the final COM reference with zero leaks.
+	orphan_item.reset();
+	EXPECT_TRUE(group_destroyed);
+}
+
+TEST(GroupAndItemTest, ItemSurvivesExplicitGroupRemoveAndRejectsSubsequentOps)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	opc::da_server server(server_com);
+	std::unique_ptr<opc::group> grp = server.add_group(L"RemovedGroup", true, 100, 0.0f);
+	ASSERT_NE(mock->last_group, nullptr);
+
+	bool group_destroyed = false;
+	mock->last_group->destroyed_flag = &group_destroyed;
+
+	std::shared_ptr<opc::item> it = grp->add_item(L"Tag.BeforeRemove", true);
+	ASSERT_NE(it, nullptr);
+
+	grp->remove(false);
+	EXPECT_FALSE(group_destroyed);
+	EXPECT_EQ(mock->remove_group_calls, 1);
+	EXPECT_EQ(mock->removed_group_force, FALSE);
+
+	opc::item::data out;
+	try
+	{
+		it->read(out, OPC_DS_CACHE);
+		FAIL() << "Expected opc_exception after explicit group::remove()";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), RPC_E_DISCONNECTED);
+	}
+
+	try
+	{
+		(void)grp->add_item(L"Tag.AfterRemove", true);
+		FAIL() << "Expected opc_exception when adding item to removed group";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), CO_E_OBJNOTCONNECTED);
+	}
+
+	RecordingDataChanged listener;
+	try
+	{
+		grp->enable_callback(&listener);
+		FAIL() << "Expected opc_exception when enabling callback on removed group";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), CO_E_OBJNOTCONNECTED);
+	}
+
+	grp.reset();
+	EXPECT_FALSE(group_destroyed);
+	it.reset();
+	EXPECT_TRUE(group_destroyed);
+}
+
+TEST(GroupAndItemTest, ItemSurvivesGroupClearWhileParentGroupIsAlive)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	opc::da_server server(server_com);
+	std::unique_ptr<opc::group> grp = server.add_group(L"ClearableGroup", true, 100, 0.0f);
+	ASSERT_NE(mock->last_group, nullptr);
+
+	bool group_destroyed = false;
+	mock->last_group->destroyed_flag = &group_destroyed;
+	mock->last_group->next_read_value.vt = VT_I4;
+	mock->last_group->next_read_value.lVal = 55;
+
+	std::shared_ptr<opc::item> kept = grp->add_item(L"Tag.Kept", true);
+	std::weak_ptr<opc::item> dropped = grp->add_item(L"Tag.Dropped", true);
+	EXPECT_EQ(kept.use_count(), 2);
+	EXPECT_FALSE(dropped.expired());
+
+	grp->clear();
+	EXPECT_FALSE(group_destroyed);
+	EXPECT_TRUE(dropped.expired());
+	EXPECT_EQ(kept.use_count(), 1);
+
+	opc::item::data value;
+	ASSERT_NO_THROW(kept->read(value, OPC_DS_CACHE));
+	EXPECT_EQ(value.value.lVal, 55);
+}
+
+TEST(GroupAndItemTest, ItemSurvivesDaServerThenGroupDestruction)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	auto server = std::make_unique<opc::da_server>(server_com);
+	std::unique_ptr<opc::group> grp = server->add_group(L"MixedOrderGroup", true, 100, 0.0f);
+	ASSERT_NE(mock->last_group, nullptr);
+
+	bool group_destroyed = false;
+	mock->last_group->destroyed_flag = &group_destroyed;
+	mock->last_group->next_read_value.vt = VT_I4;
+	mock->last_group->next_read_value.lVal = 88;
+
+	std::shared_ptr<opc::item> it = grp->add_item(L"Tag.Mixed", true);
+
+	server.reset();
+	opc::item::data value;
+	ASSERT_NO_THROW(it->read(value, OPC_DS_CACHE));
+	EXPECT_EQ(value.value.lVal, 88);
+
+	grp.reset();
+	EXPECT_FALSE(group_destroyed);
+	EXPECT_EQ(mock->remove_group_calls, 1);
+
+	try
+	{
+		it->read(value, OPC_DS_CACHE);
+		FAIL() << "Expected opc_exception after group destruction";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), RPC_E_DISCONNECTED);
+	}
+
+	it.reset();
+	EXPECT_TRUE(group_destroyed);
 }
 
 TEST(GroupAndItemTest, ThrowsOnNullServerPointer)
@@ -431,7 +618,7 @@ TEST(DataCallbackTest, EnableCallbackReceivesOnDataChange)
 
 	opc::da_server server(server_com);
 	std::unique_ptr<opc::group> grp = server.add_group(L"CallbackGroup", true, 100, 0.0f);
-	opc::item* it = grp->add_item(L"Sensor.Temp", true);
+	std::shared_ptr<opc::item> it = grp->add_item(L"Sensor.Temp", true);
 	ASSERT_NE(it, nullptr);
 
 	RecordingDataChanged listener;
@@ -453,7 +640,7 @@ TEST(DataCallbackTest, EnableCallbackReceivesOnDataChange)
 	EXPECT_EQ(hr, S_OK);
 
 	EXPECT_EQ(listener.calls, 1);
-	EXPECT_EQ(listener.last_item, it);
+	EXPECT_EQ(listener.last_item, it.get());
 	EXPECT_EQ(listener.last_int_value, 256);
 	EXPECT_EQ(listener.last_quality, OPC_QUALITY_GOOD);
 	EXPECT_EQ(listener.last_timestamp.dwLowDateTime, 333u);
@@ -512,6 +699,46 @@ TEST(DataCallbackTest, DestructorUnadvisesCallback)
 	grp.reset();
 	EXPECT_TRUE(cp->unadvised);
 	EXPECT_EQ(cp->advised_sink.p, nullptr);
+}
+
+TEST(DataCallbackTest, DestructorStillRemovesGroupWhenUnadviseFails)
+{
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	opc::da_server server(server_com);
+	std::unique_ptr<opc::group> grp = server.add_group(L"UnadviseFailGroup", true, 100, 0.0f);
+	ASSERT_NE(mock->last_group, nullptr);
+
+	bool group_destroyed = false;
+	mock->last_group->destroyed_flag = &group_destroyed;
+	MockConnectionPoint* cp = mock->last_group->connection_point();
+	ATL::CComPtr<IConnectionPoint> keep_cp_alive(cp);
+
+	std::shared_ptr<opc::item> it = grp->add_item(L"Sensor.FailUnadvise", true);
+	RecordingDataChanged listener;
+	ASSERT_NO_THROW(grp->enable_callback(&listener));
+
+	cp->unadvise_hr = E_FAIL;
+	ASSERT_NO_THROW(grp.reset());
+
+	EXPECT_FALSE(group_destroyed);
+	EXPECT_EQ(mock->remove_group_calls, 1);
+
+	opc::item::data out;
+	try
+	{
+		it->read(out, OPC_DS_CACHE);
+		FAIL() << "Expected opc_exception after group destruction";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), RPC_E_DISCONNECTED);
+	}
+
+	it.reset();
+	EXPECT_TRUE(group_destroyed);
 }
 
 TEST(DataCallbackTest, EnableCallbackUnkAdvisesAndUnadvises)

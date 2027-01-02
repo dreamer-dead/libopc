@@ -198,7 +198,7 @@ TEST(ComIntegrationTest, LocalHostConnectsAndRunsFullDa20Lifecycle)
 	ASSERT_NE(grp, nullptr);
 	ASSERT_NE(reg.factory()->last_server->last_group, nullptr);
 
-	opc::item* it = grp->add_item(L"Plant.Temperature", true);
+	std::shared_ptr<opc::item> it = grp->add_item(L"Plant.Temperature", true);
 	ASSERT_NE(it, nullptr);
 	EXPECT_STREQ(it->name(), L"Plant.Temperature");
 
@@ -229,7 +229,7 @@ TEST(ComIntegrationTest, LocalHostConnectsAndRunsFullDa20Lifecycle)
 	EXPECT_EQ(cp->advised_sink->OnDataChange(1, 77, S_OK, S_OK, 1, &client_handle, &update_val, &quality, &ts, &err),
 	          S_OK);
 	EXPECT_EQ(listener.calls, 1);
-	EXPECT_EQ(listener.last_item, it);
+	EXPECT_EQ(listener.last_item, it.get());
 	EXPECT_EQ(listener.last_int_value, 512);
 	EXPECT_EQ(listener.last_quality, OPC_QUALITY_GOOD);
 
