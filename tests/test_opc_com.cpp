@@ -703,7 +703,15 @@ TEST(GroupAndItemTest, ErrorPropagationOnAddGroupAddItemAndRead)
 
 	mock->last_group->add_items_hr = S_FALSE;
 	mock->last_group->add_items_item_hr = E_INVALIDARG;
-	EXPECT_THROW(grp->add_item(L"FailPerItem", true), opc::opc_exception);
+	try
+	{
+		grp->add_item(L"FailPerItem", true);
+		FAIL() << "Expected opc_exception on per-item AddItems failure";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
 
 	mock->last_group->add_items_hr = S_OK;
 	mock->last_group->add_items_item_hr = S_OK;
@@ -764,6 +772,82 @@ TEST(GroupAndItemTest, ThrowsOnNullServerPointer)
 	{
 		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
 	}
+}
+
+TEST(GroupAndItemTest, TypeTraitsNullGuardsAndIdempotentRemove)
+{
+	static_assert(!std::is_default_constructible_v<opc::group>);
+	static_assert(!std::is_copy_constructible_v<opc::group>);
+	static_assert(!std::is_copy_assignable_v<opc::group>);
+	static_assert(!std::is_move_constructible_v<opc::group>);
+	static_assert(!std::is_move_assignable_v<opc::group>);
+
+	static_assert(!std::is_default_constructible_v<opc::item>);
+	static_assert(!std::is_copy_constructible_v<opc::item>);
+	static_assert(!std::is_copy_assignable_v<opc::item>);
+	static_assert(!std::is_move_constructible_v<opc::item>);
+	static_assert(!std::is_move_assignable_v<opc::item>);
+
+	static_assert(!std::is_copy_constructible_v<opc::item_data_changed>);
+	static_assert(!std::is_copy_assignable_v<opc::item_data_changed>);
+	static_assert(!std::is_move_constructible_v<opc::item_data_changed>);
+	static_assert(!std::is_move_assignable_v<opc::item_data_changed>);
+
+	ATL::CComPtr<IOPCServer> server_com;
+	MockOpcServer* mock = new MockOpcServer();
+	server_com.Attach(mock);
+
+	opc::da_server server(server_com);
+
+	try
+	{
+		(void)server.add_group(nullptr, true, 100, 0.0f);
+		FAIL() << "Expected opc_exception on null group name";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+
+	// Empty group name is allowed in OPC DA (server generates a unique name).
+	std::unique_ptr<opc::group> grp = server.add_group(L"", true, 100, 0.0f);
+	ASSERT_NE(grp, nullptr);
+
+	try
+	{
+		grp->add_item(nullptr, true);
+		FAIL() << "Expected opc_exception on null item name";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+
+	try
+	{
+		grp->add_item(L"", true);
+		FAIL() << "Expected opc_exception on empty item name";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+
+	try
+	{
+		grp->enable_callback(nullptr);
+		FAIL() << "Expected opc_exception on null callback";
+	}
+	catch (const opc::opc_exception& ex)
+	{
+		EXPECT_EQ(ex.error_code(), E_INVALIDARG);
+	}
+
+	// Explicit remove followed by destructor should call RemoveGroup only once.
+	grp->remove(false);
+	grp.reset();
+	EXPECT_EQ(mock->remove_group_calls, 1);
+	EXPECT_EQ(mock->removed_group_force, FALSE);
 }
 
 TEST(DataCallbackTest, EnableCallbackReceivesOnDataChange)
