@@ -24,18 +24,18 @@ namespace opc
 	{
 		client_ = OPCHANDLE(intptr_t(this));
 
-		OPCITEMDEF itemDef;
-		itemDef.szItemID = name_.data();
-		itemDef.szAccessPath = nullptr;
-		itemDef.bActive = active ? TRUE : FALSE;
-		itemDef.hClient = client_;
-		itemDef.dwBlobSize = 0;
-		itemDef.pBlob = nullptr;
-		itemDef.vtRequestedDataType = VT_EMPTY;
+		OPCITEMDEF item_def;
+		item_def.szItemID = name_.data();
+		item_def.szAccessPath = nullptr;
+		item_def.bActive = active ? TRUE : FALSE;
+		item_def.hClient = client_;
+		item_def.dwBlobSize = 0;
+		item_def.pBlob = nullptr;
+		item_def.vtRequestedDataType = VT_EMPTY;
 
-		cotask_holder<HRESULT> itemResult;
-		cotask_holder<OPCITEMRESULT> itemDetails;
-		HRESULT result = owner_.item_mgt()->AddItems(1, &itemDef, itemDetails.addr(), itemResult.addr());
+		cotask_holder<HRESULT> item_result;
+		cotask_holder<OPCITEMRESULT> item_details;
+		HRESULT result = owner_.item_mgt()->AddItems(1, &item_def, item_details.addr(), item_result.addr());
 		if (FAILED(result))
 		{
 			DWPRINT(L"item::item( %s ) failed! HR = 0x%x\n", name, result);
@@ -43,34 +43,34 @@ namespace opc
 			throw opc_exception(result, OLESTR("Failed to add item"));
 		}
 
-		DWPRINT(L"item::item( %s ) created! hClient = 0x%X\n", name, itemDef.hClient);
+		DWPRINT(L"item::item( %s ) created! hClient = 0x%X\n", name, item_def.hClient);
 
-		cotask_holder<BYTE> blobHolder(itemDetails[0].pBlob);
-		if (FAILED(itemResult[0]))
+		cotask_holder<BYTE> blob_holder(item_details[0].pBlob);
+		if (FAILED(item_result[0]))
 		{
-			throw opc_exception(itemResult[0], OLESTR("Failed to add item"));
+			throw opc_exception(item_result[0], OLESTR("Failed to add item"));
 		}
 
-		handle_ = itemDetails[0].hServer;
-		data_type_ = itemDetails[0].vtCanonicalDataType;
-		access_rights_ = itemDetails[0].dwAccessRights;
+		handle_ = item_details[0].hServer;
+		data_type_ = item_details[0].vtCanonicalDataType;
+		access_rights_ = item_details[0].dwAccessRights;
 	}
 
 	item::data::data(const FILETIME& time, WORD qual, const VARIANT& val, HRESULT err)
-	    : ftTimeStamp(time), wQuality(qual), error(err)
+	    : timestamp(time), quality(qual), error(err)
 	{
-		VariantInit(&vDataValue);
-		HRESULT result = VariantCopy(&vDataValue, &val);
+		VariantInit(&value);
+		HRESULT result = VariantCopy(&value, &val);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("VarCopy failed"));
 		}
 	}
 
-	item::data::data(const data& other) : ftTimeStamp(other.ftTimeStamp), wQuality(other.wQuality), error(other.error)
+	item::data::data(const data& other) : timestamp(other.timestamp), quality(other.quality), error(other.error)
 	{
-		VariantInit(&vDataValue);
-		HRESULT result = VariantCopy(&vDataValue, &other.vDataValue);
+		VariantInit(&value);
+		HRESULT result = VariantCopy(&value, &other.value);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("VarCopy failed"));
@@ -81,81 +81,81 @@ namespace opc
 	{
 		if (this != &other)
 		{
-			HRESULT result = VariantCopy(&vDataValue, &other.vDataValue);
+			HRESULT result = VariantCopy(&value, &other.value);
 			if (FAILED(result))
 			{
 				throw opc_exception(result, OLESTR("VarCopy failed"));
 			}
 
-			ftTimeStamp = other.ftTimeStamp;
-			wQuality = other.wQuality;
+			timestamp = other.timestamp;
+			quality = other.quality;
 			error = other.error;
 		}
 		return *this;
 	}
 
 	item::data::data(data&& other) noexcept
-	    : ftTimeStamp(other.ftTimeStamp), wQuality(other.wQuality), vDataValue(other.vDataValue), error(other.error)
+	    : timestamp(other.timestamp), quality(other.quality), value(other.value), error(other.error)
 	{
-		VariantInit(&other.vDataValue);
+		VariantInit(&other.value);
 	}
 
 	item::data& item::data::operator=(data&& other) noexcept
 	{
 		if (this != &other)
 		{
-			VariantClear(&vDataValue);
-			ftTimeStamp = other.ftTimeStamp;
-			wQuality = other.wQuality;
-			vDataValue = other.vDataValue;
+			VariantClear(&value);
+			timestamp = other.timestamp;
+			quality = other.quality;
+			value = other.value;
 			error = other.error;
-			VariantInit(&other.vDataValue);
+			VariantInit(&other.value);
 		}
 		return *this;
 	}
 
 	void item::data::set(const OPCITEMSTATE& itemState)
 	{
-		HRESULT result = VariantCopy(&vDataValue, &itemState.vDataValue);
+		HRESULT result = VariantCopy(&value, &itemState.vDataValue);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("VarCopy failed"));
 		}
 
-		ftTimeStamp = itemState.ftTimeStamp;
-		wQuality = itemState.wQuality;
+		timestamp = itemState.ftTimeStamp;
+		quality = itemState.wQuality;
 	}
 
 	void item::data::set(const FILETIME& time, WORD qual, const VARIANT& val)
 	{
-		HRESULT result = VariantCopy(&vDataValue, &val);
+		HRESULT result = VariantCopy(&value, &val);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("VarCopy failed"));
 		}
 
-		ftTimeStamp = time;
-		wQuality = qual;
+		timestamp = time;
+		quality = qual;
 	}
 
 	void item::read(data& v, OPCDATASOURCE source)
 	{
-		cotask_holder<HRESULT> itemResult;
-		cotask_holder<OPCITEMSTATE> itemState;
+		cotask_holder<HRESULT> item_result;
+		cotask_holder<OPCITEMSTATE> item_state;
 
-		HRESULT result = owner_.sync_io()->Read(source, 1, &handle_, itemState.addr(), itemResult.addr());
+		HRESULT result = owner_.sync_io()->Read(source, 1, &handle_, item_state.addr(), item_result.addr());
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Read failed"));
 		}
 
-		if (FAILED(itemResult[0]))
+		if (FAILED(item_result[0]))
 		{
-			throw opc_exception(itemResult[0], OLESTR("Read failed"));
+			throw opc_exception(item_result[0], OLESTR("Read failed"));
 		}
 
-		v.set(itemState[0]);
+		v.set(item_state[0]);
 
-		VariantClear(&itemState[0].vDataValue);
+		VariantClear(&item_state[0].vDataValue);
 	}
 } // namespace opc

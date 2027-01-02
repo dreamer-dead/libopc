@@ -19,31 +19,31 @@ namespace opc
 
 	void da_server::get_status(da_server::status& stat) const
 	{
-		cotask_holder<OPCSERVERSTATUS> serverStatus;
-		HRESULT result = opc_server_->GetStatus(serverStatus.addr());
+		cotask_holder<OPCSERVERSTATUS> server_status;
+		HRESULT result = opc_server_->GetStatus(server_status.addr());
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed to get status"));
 		}
 
-		stat.ftStartTime = serverStatus->ftStartTime;
-		stat.ftCurrentTime = serverStatus->ftCurrentTime;
-		stat.ftLastUpdateTime = serverStatus->ftLastUpdateTime;
-		stat.dwServerState = serverStatus->dwServerState;
-		stat.dwGroupCount = serverStatus->dwGroupCount;
-		stat.dwBandWidth = serverStatus->dwBandWidth;
-		stat.wMajorVersion = serverStatus->wMajorVersion;
-		stat.wMinorVersion = serverStatus->wMinorVersion;
-		stat.wBuildNumber = serverStatus->wBuildNumber;
-		if (serverStatus->szVendorInfo)
+		stat.start_time = server_status->ftStartTime;
+		stat.current_time = server_status->ftCurrentTime;
+		stat.last_update_time = server_status->ftLastUpdateTime;
+		stat.server_state = server_status->dwServerState;
+		stat.group_count = server_status->dwGroupCount;
+		stat.bandwidth = server_status->dwBandWidth;
+		stat.major_version = server_status->wMajorVersion;
+		stat.minor_version = server_status->wMinorVersion;
+		stat.build_number = server_status->wBuildNumber;
+		if (server_status->szVendorInfo)
 		{
-			lstrcpynW(stat.vendorInfo, serverStatus->szVendorInfo,
-			          sizeof(stat.vendorInfo) / sizeof(stat.vendorInfo[0]));
-			::CoTaskMemFree(serverStatus->szVendorInfo);
+			lstrcpynW(stat.vendor_info, server_status->szVendorInfo,
+			          sizeof(stat.vendor_info) / sizeof(stat.vendor_info[0]));
+			::CoTaskMemFree(server_status->szVendorInfo);
 		}
 		else
 		{
-			stat.vendorInfo[0] = L'\0';
+			stat.vendor_info[0] = L'\0';
 		}
 	}
 

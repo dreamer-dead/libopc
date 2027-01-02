@@ -457,11 +457,11 @@ namespace
 		{
 			++calls;
 			last_item = it;
-			last_quality = update.wQuality;
-			last_timestamp = update.ftTimeStamp;
-			if (update.vDataValue.vt == VT_I4)
+			last_quality = update.quality;
+			last_timestamp = update.timestamp;
+			if (update.value.vt == VT_I4)
 			{
-				last_int_value = update.vDataValue.lVal;
+				last_int_value = update.value.lVal;
 			}
 		}
 	};
@@ -568,19 +568,19 @@ TEST(DaServerTest, GetStatusCopiesFields)
 	opc::da_server::status status{};
 	ASSERT_NO_THROW(server.get_status(status));
 
-	EXPECT_EQ(status.ftStartTime.dwLowDateTime, 1u);
-	EXPECT_EQ(status.ftStartTime.dwHighDateTime, 2u);
-	EXPECT_EQ(status.ftCurrentTime.dwLowDateTime, 3u);
-	EXPECT_EQ(status.ftCurrentTime.dwHighDateTime, 4u);
-	EXPECT_EQ(status.ftLastUpdateTime.dwLowDateTime, 5u);
-	EXPECT_EQ(status.ftLastUpdateTime.dwHighDateTime, 6u);
-	EXPECT_EQ(status.dwServerState, OPC_STATUS_RUNNING);
-	EXPECT_EQ(status.dwGroupCount, 3u);
-	EXPECT_EQ(status.dwBandWidth, 100u);
-	EXPECT_EQ(status.wMajorVersion, 2u);
-	EXPECT_EQ(status.wMinorVersion, 5u);
-	EXPECT_EQ(status.wBuildNumber, 42u);
-	EXPECT_STREQ(status.vendorInfo, L"libopc-mock-vendor");
+	EXPECT_EQ(status.start_time.dwLowDateTime, 1u);
+	EXPECT_EQ(status.start_time.dwHighDateTime, 2u);
+	EXPECT_EQ(status.current_time.dwLowDateTime, 3u);
+	EXPECT_EQ(status.current_time.dwHighDateTime, 4u);
+	EXPECT_EQ(status.last_update_time.dwLowDateTime, 5u);
+	EXPECT_EQ(status.last_update_time.dwHighDateTime, 6u);
+	EXPECT_EQ(status.server_state, OPC_STATUS_RUNNING);
+	EXPECT_EQ(status.group_count, 3u);
+	EXPECT_EQ(status.bandwidth, 100u);
+	EXPECT_EQ(status.major_version, 2u);
+	EXPECT_EQ(status.minor_version, 5u);
+	EXPECT_EQ(status.build_number, 42u);
+	EXPECT_STREQ(status.vendor_info, L"libopc-mock-vendor");
 }
 
 TEST(DaServerTest, GetStatusThrowsOnFailure)
@@ -645,7 +645,7 @@ TEST(DaServerTest, MoveConstructionAndAssignment)
 
 	opc::da_server::status status{};
 	ASSERT_NO_THROW(target.get_status(status));
-	EXPECT_EQ(status.dwServerState, OPC_STATUS_RUNNING);
+	EXPECT_EQ(status.server_state, OPC_STATUS_RUNNING);
 }
 
 TEST(GroupAndItemTest, AddGroupAddItemAndReadValue)
@@ -677,11 +677,11 @@ TEST(GroupAndItemTest, AddGroupAddItemAndReadValue)
 		opc::item::data value;
 		ASSERT_NO_THROW(it->read(value, OPC_DS_DEVICE));
 		EXPECT_EQ(mock->last_group->last_read_source, OPC_DS_DEVICE);
-		ASSERT_EQ(value.vDataValue.vt, VT_I4);
-		EXPECT_EQ(value.vDataValue.lVal, 9876);
-		EXPECT_EQ(value.wQuality, OPC_QUALITY_GOOD);
-		EXPECT_EQ(value.ftTimeStamp.dwLowDateTime, 1001u);
-		EXPECT_EQ(value.ftTimeStamp.dwHighDateTime, 2002u);
+		ASSERT_EQ(value.value.vt, VT_I4);
+		EXPECT_EQ(value.value.lVal, 9876);
+		EXPECT_EQ(value.quality, OPC_QUALITY_GOOD);
+		EXPECT_EQ(value.timestamp.dwLowDateTime, 1001u);
+		EXPECT_EQ(value.timestamp.dwHighDateTime, 2002u);
 	}
 
 	EXPECT_EQ(mock->remove_group_calls, 1);
@@ -761,7 +761,7 @@ TEST(GroupAndItemTest, GroupSurvivesDaServerDestruction)
 
 	opc::item::data out;
 	ASSERT_NO_THROW(it->read(out, OPC_DS_CACHE));
-	EXPECT_EQ(out.vDataValue.lVal, 42);
+	EXPECT_EQ(out.value.lVal, 42);
 
 	grp.reset();
 	EXPECT_EQ(mock->remove_group_calls, 1);

@@ -28,9 +28,9 @@ namespace opc
 
 		DWPRINT(L"get_clsid( %s )\n", server_name);
 
-		CATID Implist[1] = {cat_id};
-		ATL::CComPtr<IEnumCLSID> iEnum;
-		HRESULT result = root_->EnumClassesOfCategories(1, Implist, 0, nullptr, &iEnum);
+		CATID impl_list[1] = {cat_id};
+		ATL::CComPtr<IEnumCLSID> enum_clsid;
+		HRESULT result = root_->EnumClassesOfCategories(1, impl_list, 0, nullptr, &enum_clsid);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("Failed to get enum for categories"));
@@ -38,18 +38,18 @@ namespace opc
 
 		GUID glist{};
 		ULONG actual = 0;
-		while (iEnum->Next(1, &glist, &actual) == S_OK)
+		while (enum_clsid->Next(1, &glist, &actual) == S_OK)
 		{
-			cotask_holder<OLECHAR> progID;
+			cotask_holder<OLECHAR> prog_id;
 
-			HRESULT res = ProgIDFromCLSID(glist, progID.addr());
+			HRESULT res = ProgIDFromCLSID(glist, prog_id.addr());
 			if (FAILED(res))
 			{
 				throw opc_exception(res, OLESTR("Failed to get ProgId from ClassId"));
 			}
 
-			DWPRINT(L"progId = %s\n", progID);
-			if (lstrcmpW(progID.get(), server_name) == 0)
+			DWPRINT(L"progId = %s\n", prog_id);
+			if (lstrcmpW(prog_id.get(), server_name) == 0)
 			{
 				server_id = glist;
 
