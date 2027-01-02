@@ -3,12 +3,25 @@
 #include "opc_log.hpp"
 #include "opc_memory.hpp"
 
+namespace
+{
+	std::vector<WCHAR> make_item_name_buffer(LPCWSTR name)
+	{
+		if (name == nullptr || *name == L'\0')
+		{
+			throw opc::opc_exception(E_INVALIDARG, OLESTR("Invalid item name"));
+		}
+
+		std::vector<WCHAR> buffer(lstrlenW(name) + 1);
+		lstrcpynW(buffer.data(), name, static_cast<int>(buffer.size()));
+		return buffer;
+	}
+} // namespace
+
 namespace opc
 {
-	item::item(LPCWSTR name, bool active, group& g) : owner_(g), name_(lstrlenW(name) + 1)
+	item::item(LPCWSTR name, bool active, group& g) : owner_(g), name_(make_item_name_buffer(name))
 	{
-		lstrcpynW(name_.data(), name, static_cast<int>(name_.size()));
-
 		client_ = OPCHANDLE(intptr_t(this));
 
 		OPCITEMDEF itemDef;
@@ -35,7 +48,7 @@ namespace opc
 		cotask_holder<BYTE> blobHolder(itemDetails[0].pBlob);
 		if (FAILED(itemResult[0]))
 		{
-			throw opc_exception(result, OLESTR("Failed to add item"));
+			throw opc_exception(itemResult[0], OLESTR("Failed to add item"));
 		}
 
 		handle_ = itemDetails[0].hServer;
@@ -44,20 +57,64 @@ namespace opc
 	}
 
 	item::data::data(const FILETIME& time, WORD qual, const VARIANT& val, HRESULT err)
+	    : ftTimeStamp(time), wQuality(qual), error(err)
 	{
-		vDataValue.vt = VT_EMPTY;
+		VariantInit(&vDataValue);
 		HRESULT result = VariantCopy(&vDataValue, &val);
 		if (FAILED(result))
 		{
 			throw opc_exception(result, OLESTR("VarCopy failed"));
 		}
-
-		ftTimeStamp = time;
-		wQuality = qual;
-		error = err;
 	}
 
-	void item::data::set(OPCITEMSTATE& itemState)
+	item::data::data(const data& other) : ftTimeStamp(other.ftTimeStamp), wQuality(other.wQuality), error(other.error)
+	{
+		VariantInit(&vDataValue);
+		HRESULT result = VariantCopy(&vDataValue, &other.vDataValue);
+		if (FAILED(result))
+		{
+			throw opc_exception(result, OLESTR("VarCopy failed"));
+		}
+	}
+
+	item::data& item::data::operator=(const data& other)
+	{
+		if (this != &other)
+		{
+			HRESULT result = VariantCopy(&vDataValue, &other.vDataValue);
+			if (FAILED(result))
+			{
+				throw opc_exception(result, OLESTR("VarCopy failed"));
+			}
+
+			ftTimeStamp = other.ftTimeStamp;
+			wQuality = other.wQuality;
+			error = other.error;
+		}
+		return *this;
+	}
+
+	item::data::data(data&& other) noexcept
+	    : ftTimeStamp(other.ftTimeStamp), wQuality(other.wQuality), vDataValue(other.vDataValue), error(other.error)
+	{
+		VariantInit(&other.vDataValue);
+	}
+
+	item::data& item::data::operator=(data&& other) noexcept
+	{
+		if (this != &other)
+		{
+			VariantClear(&vDataValue);
+			ftTimeStamp = other.ftTimeStamp;
+			wQuality = other.wQuality;
+			vDataValue = other.vDataValue;
+			error = other.error;
+			VariantInit(&other.vDataValue);
+		}
+		return *this;
+	}
+
+	void item::data::set(const OPCITEMSTATE& itemState)
 	{
 		HRESULT result = VariantCopy(&vDataValue, &itemState.vDataValue);
 		if (FAILED(result))
@@ -69,7 +126,7 @@ namespace opc
 		wQuality = itemState.wQuality;
 	}
 
-	void item::data::set(FILETIME time, WORD qual, VARIANT& val)
+	void item::data::set(const FILETIME& time, WORD qual, const VARIANT& val)
 	{
 		HRESULT result = VariantCopy(&vDataValue, &val);
 		if (FAILED(result))

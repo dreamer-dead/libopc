@@ -23,14 +23,22 @@
 
 namespace opc
 {
-	struct item;
+	class item;
 
 	struct item_data_changed;
 
 	class group
 	{
 	public:
+		group() = delete;
 		group(LPCWSTR name, bool active, DWORD updateMs, FLOAT deadBand, IOPCServer* serverPtr);
+		~group();
+
+		group(const group&) = delete;
+		group& operator=(const group&) = delete;
+		group(group&&) = delete;
+		group& operator=(group&&) = delete;
+
 		void remove(bool force);
 
 		item* add_item(LPCWSTR name, bool active);
@@ -45,13 +53,8 @@ namespace opc
 		ATL::CComPtr<IOPCItemMgt>& item_mgt() { return item_mgt_; }
 		ATL::CComPtr<IOPCGroupStateMgt>& group_mgt() { return state_mgt_; }
 
-		~group();
-
 	protected:
-		friend struct item;
-
-		group(const group&) = delete;
-		group& operator=(const group&) = delete;
+		friend class item;
 
 		IOPCSyncIO* sync_io() const { return sync_io_; }
 

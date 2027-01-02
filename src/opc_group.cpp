@@ -7,10 +7,22 @@
 #include <opc/opc_item.hpp>
 #include "opc_log.hpp"
 
+namespace
+{
+	std::wstring validate_group_name(LPCWSTR name)
+	{
+		if (name == nullptr)
+		{
+			throw opc::opc_exception(E_INVALIDARG, OLESTR("Invalid group name"));
+		}
+		return name;
+	}
+} // namespace
+
 namespace opc
 {
 	group::group(LPCWSTR name, bool active, DWORD updateMs, FLOAT deadBand, IOPCServer* serverPtr)
-	    : name_(name), server_ptr_(serverPtr)
+	    : name_(validate_group_name(name)), server_ptr_(serverPtr)
 	{
 		if (!server_ptr_)
 		{
@@ -19,7 +31,7 @@ namespace opc
 
 		DWORD rev_update_ms = 0;
 		HRESULT result =
-		    server_ptr_->AddGroup(name, (active ? TRUE : FALSE), updateMs, 0, nullptr, &deadBand, 0, &handle_,
+		    server_ptr_->AddGroup(name_.c_str(), (active ? TRUE : FALSE), updateMs, 0, nullptr, &deadBand, 0, &handle_,
 			                      &rev_update_ms, IID_IOPCGroupStateMgt, (LPUNKNOWN*)&state_mgt_);
 		if (FAILED(result))
 		{
@@ -31,13 +43,6 @@ namespace opc
 		{
 			throw opc_exception(result, OLESTR("Failed to get IID_IOPCSyncIO"));
 		}
-
-		/*
-		result = iStateManagement->QueryInterface(IID_IOPCAsyncIO2, (void**)&iAsych2IO);
-		if (FAILED(result)){
-		    throw opc_exception( result, OLESTR("Failed to get IID_IOPCAsyncIO2") );
-		}
-		//*/
 
 		result = state_mgt_->QueryInterface(IID_IOPCItemMgt, (void**)&item_mgt_);
 		if (FAILED(result))
@@ -53,8 +58,8 @@ namespace opc
 		// Prevent any exceptions from our destructor.
 		try
 		{
-			this->remove(true);
 			this->disable_callback();
+			this->remove(true);
 		}
 		catch (...) // NOLINT(bugprone-empty-catch)
 		{
@@ -65,34 +70,37 @@ namespace opc
 	{
 		DWPRINT(L"group(%s) enable_callback()\n", name_.c_str());
 
-		IUnknown* ptr = (IUnknown*)unk_ptr;
-		IOPCDataCallback* callback_ptr = nullptr;
-
-		if (ptr)
-		{
-			HRESULT res = ptr->QueryInterface(IID_IOPCDataCallback, (VOID**)&callback_ptr);
-			if (FAILED(res))
-			{
-				throw opc::opc_exception(res, OLESTR("ptr->QueryInterface( IID_IOPCDataCallback ) failed!"));
-			}
-
-			data_callback_ = callback_ptr;
-
-			advise_hint_ = 0;
-			res = ATL::AtlAdvise(item_mgt_, callback_ptr, IID_IOPCDataCallback, &advise_hint_);
-
-			if (FAILED(res))
-				throw opc_exception(res, OLESTR("AtlAdvise failed!"));
-		}
-		else
+		auto* ptr = static_cast<IUnknown*>(unk_ptr);
+		if (ptr == nullptr)
 		{
 			throw opc::opc_exception(E_INVALIDARG, OLESTR("Invalid ptr!"));
 		}
+
+		ATL::CComPtr<IOPCDataCallback> callback_ptr;
+		HRESULT res = ptr->QueryInterface(IID_IOPCDataCallback, (VOID**)&callback_ptr);
+		if (FAILED(res))
+		{
+			throw opc::opc_exception(res, OLESTR("ptr->QueryInterface( IID_IOPCDataCallback ) failed!"));
+		}
+
+		advise_hint_ = 0;
+		res = ATL::AtlAdvise(item_mgt_, callback_ptr, IID_IOPCDataCallback, &advise_hint_);
+		if (FAILED(res))
+		{
+			throw opc_exception(res, OLESTR("AtlAdvise failed!"));
+		}
+
+		data_callback_ = std::move(callback_ptr);
 	}
 
 	void group::enable_callback(item_data_changed* ptr)
 	{
 		DWPRINT(L"group(%s) enable_callback()\n", name_.c_str());
+
+		if (ptr == nullptr)
+		{
+			throw opc_exception(E_INVALIDARG, OLESTR("Invalid callback pointer"));
+		}
 
 		if (!data_callback_)
 		{
@@ -140,7 +148,11 @@ namespace opc
 
 	void group::remove(bool force)
 	{
-		server_ptr_->RemoveGroup(handle_, force ? TRUE : FALSE);
+		if (handle_ != 0)
+		{
+			server_ptr_->RemoveGroup(handle_, force ? TRUE : FALSE);
+			handle_ = 0;
+		}
 	}
 
 	item* group::add_item(LPCWSTR name, bool active)

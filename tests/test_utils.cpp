@@ -260,3 +260,54 @@ TEST(ItemDataTest, SetFromOpcItemState)
 	ASSERT_EQ(data.vDataValue.vt, VT_I4);
 	EXPECT_EQ(data.vDataValue.lVal, 1337);
 }
+
+TEST(ItemDataTest, CopyAndMoveBstrWithoutDoubleFree)
+{
+	static_assert(std::is_nothrow_default_constructible_v<opc::item::data>);
+	static_assert(std::is_copy_constructible_v<opc::item::data>);
+	static_assert(std::is_copy_assignable_v<opc::item::data>);
+	static_assert(std::is_nothrow_move_constructible_v<opc::item::data>);
+	static_assert(std::is_nothrow_move_assignable_v<opc::item::data>);
+	static_assert(std::is_nothrow_destructible_v<opc::item::data>);
+
+	FILETIME ft{11, 22};
+	VARIANT src;
+	VariantInit(&src);
+	src.vt = VT_BSTR;
+	src.bstrVal = SysAllocString(L"hello_bstr");
+
+	opc::item::data original(ft, OPC_QUALITY_GOOD, src, S_OK);
+	VariantClear(&src);
+
+	// Copy construction deep-copies the BSTR.
+	opc::item::data copy_ctor(original);
+	ASSERT_EQ(copy_ctor.vDataValue.vt, VT_BSTR);
+	EXPECT_NE(copy_ctor.vDataValue.bstrVal, original.vDataValue.bstrVal);
+	EXPECT_STREQ(copy_ctor.vDataValue.bstrVal, L"hello_bstr");
+	EXPECT_EQ(copy_ctor.wQuality, OPC_QUALITY_GOOD);
+
+	// Copy assignment deep-copies and handles self-assignment.
+	opc::item::data copy_assign;
+	copy_assign = original;
+	ASSERT_EQ(copy_assign.vDataValue.vt, VT_BSTR);
+	EXPECT_NE(copy_assign.vDataValue.bstrVal, original.vDataValue.bstrVal);
+	EXPECT_STREQ(copy_assign.vDataValue.bstrVal, L"hello_bstr");
+
+	auto& self_ref = copy_assign;
+	copy_assign = self_ref;
+	ASSERT_EQ(copy_assign.vDataValue.vt, VT_BSTR);
+	EXPECT_STREQ(copy_assign.vDataValue.bstrVal, L"hello_bstr");
+
+	// Move construction transfers ownership and empties source.
+	opc::item::data moved_ctor(std::move(copy_ctor));
+	ASSERT_EQ(moved_ctor.vDataValue.vt, VT_BSTR);
+	EXPECT_STREQ(moved_ctor.vDataValue.bstrVal, L"hello_bstr");
+	EXPECT_EQ(copy_ctor.vDataValue.vt, VT_EMPTY);
+
+	// Move assignment transfers ownership and empties source.
+	opc::item::data moved_assign;
+	moved_assign = std::move(moved_ctor);
+	ASSERT_EQ(moved_assign.vDataValue.vt, VT_BSTR);
+	EXPECT_STREQ(moved_assign.vDataValue.bstrVal, L"hello_bstr");
+	EXPECT_EQ(moved_ctor.vDataValue.vt, VT_EMPTY);
+}

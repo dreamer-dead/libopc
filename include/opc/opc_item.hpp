@@ -15,8 +15,9 @@
 
 namespace opc
 {
-	struct item
+	class item
 	{
+	public:
 		struct data
 		{
 			FILETIME ftTimeStamp{};
@@ -24,19 +25,28 @@ namespace opc
 			VARIANT vDataValue{};
 			HRESULT error = S_OK;
 
-			explicit data(HRESULT err) : error(err) { vDataValue.vt = VT_EMPTY; }
-
-			data() { vDataValue.vt = VT_EMPTY; }
-
+			data() noexcept { VariantInit(&vDataValue); }
+			explicit data(HRESULT err) noexcept : error(err) { VariantInit(&vDataValue); }
 			data(const FILETIME& time, WORD qual, const VARIANT& val, HRESULT err);
 
-			~data() { VariantClear(&vDataValue); }
+			data(const data& other);
+			data& operator=(const data& other);
+			data(data&& other) noexcept;
+			data& operator=(data&& other) noexcept;
+			~data() noexcept { VariantClear(&vDataValue); }
 
-			void set(OPCITEMSTATE& itemState);
-			void set(FILETIME time, WORD qual, VARIANT& val);
+			void set(const OPCITEMSTATE& itemState);
+			void set(const FILETIME& time, WORD qual, const VARIANT& val);
 		};
 
+		item() = delete;
 		item(LPCWSTR name, bool active, group& g);
+		~item() = default;
+
+		item(const item&) = delete;
+		item& operator=(const item&) = delete;
+		item(item&&) = delete;
+		item& operator=(item&&) = delete;
 
 		void read(data& v, OPCDATASOURCE source);
 
@@ -48,20 +58,22 @@ namespace opc
 		group& owner_;
 
 		// OPC
-		OPCHANDLE handle_;
-		OPCHANDLE client_;
-		VARTYPE data_type_;
-		DWORD access_rights_;
+		OPCHANDLE handle_ = 0;
+		OPCHANDLE client_ = 0;
+		VARTYPE data_type_ = VT_EMPTY;
+		DWORD access_rights_ = 0;
 		std::vector<WCHAR> name_;
-
-	private:
-		item(const item&) = delete;
-		item& operator=(const item&) = delete;
 	};
 
 	struct item_data_changed
 	{
+		item_data_changed() = default;
 		virtual ~item_data_changed() = default;
+
+		item_data_changed(const item_data_changed&) = delete;
+		item_data_changed& operator=(const item_data_changed&) = delete;
+		item_data_changed(item_data_changed&&) = delete;
+		item_data_changed& operator=(item_data_changed&&) = delete;
 
 		virtual void data_changed(item* it, const item::data& update) = 0;
 	};
