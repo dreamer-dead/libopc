@@ -2,6 +2,8 @@
 
 #include <cstring>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 #include <opc/opc_exception.hpp>
 #include <opc/opc_item.hpp>
@@ -104,6 +106,45 @@ TEST(ExceptionTest, CopyConstructionPreservesState)
 	const opc::opc_exception copy(original);
 	EXPECT_EQ(copy.error_code(), original.error_code());
 	EXPECT_STREQ(copy.ole_what(), original.ole_what());
+}
+
+TEST(ExceptionTest, TypeTraitsAndNoexceptGuarantees)
+{
+	static_assert(!std::is_default_constructible_v<opc::opc_exception>);
+	static_assert(std::is_nothrow_constructible_v<opc::opc_exception, HRESULT>);
+	static_assert(std::is_nothrow_constructible_v<opc::opc_exception, LPCOLESTR>);
+	static_assert(std::is_nothrow_constructible_v<opc::opc_exception, HRESULT, LPCOLESTR>);
+	static_assert(std::is_nothrow_copy_constructible_v<opc::opc_exception>);
+	static_assert(std::is_nothrow_copy_assignable_v<opc::opc_exception>);
+	static_assert(std::is_nothrow_move_constructible_v<opc::opc_exception>);
+	static_assert(std::is_nothrow_move_assignable_v<opc::opc_exception>);
+
+	opc::opc_exception a(E_ACCESSDENIED, OLESTR("denied"));
+	opc::opc_exception b(E_FAIL, OLESTR("other"));
+	b = a;
+	EXPECT_EQ(b.error_code(), E_ACCESSDENIED);
+	EXPECT_STREQ(b.ole_what(), a.ole_what());
+
+	opc::opc_exception c(std::move(b));
+	EXPECT_EQ(c.error_code(), E_ACCESSDENIED);
+	EXPECT_STREQ(c.ole_what(), a.ole_what());
+}
+
+TEST(ExceptionTest, HandlesNullAndLongMessagesSafely)
+{
+	const opc::opc_exception null_msg(static_cast<LPCOLESTR>(nullptr));
+	EXPECT_EQ(null_msg.error_code(), E_FAIL);
+	EXPECT_STREQ(null_msg.ole_what(), L"");
+
+	const opc::opc_exception hr_null_msg(E_INVALIDARG, nullptr);
+	EXPECT_EQ(hr_null_msg.error_code(), E_INVALIDARG);
+	EXPECT_STREQ(hr_null_msg.ole_what(), L"HRESULT = 0x80070057");
+
+	const std::wstring huge(512, L'x');
+	const opc::opc_exception truncated(E_FAIL, huge.c_str());
+	const std::wstring actual(truncated.ole_what());
+	EXPECT_EQ(actual.size(), opc::opc_exception::max_message_length - 1);
+	EXPECT_EQ(actual.find(L"HRESULT = 0x80004005\n"), 0u);
 }
 
 TEST(MemoryTest, CotaskHolderManagesAllocation)

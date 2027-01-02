@@ -56,7 +56,6 @@ target_link_libraries(libopc
     PUBLIC
         ole32
         oleaut32
-        user32
         advapi32
 )
 

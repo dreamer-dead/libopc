@@ -9,8 +9,9 @@
 #ifndef OPC_EXCEPTION_HPP
 #define OPC_EXCEPTION_HPP
 
-#include <stdexcept>
-#include <string>
+#include <array>
+#include <cstddef>
+#include <exception>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -20,21 +21,29 @@
 
 namespace opc
 {
-	struct opc_exception : public std::exception
+	class opc_exception : public std::exception
 	{
-		explicit opc_exception(HRESULT res);
-		explicit opc_exception(LPCOLESTR message);
-		opc_exception(HRESULT res, LPCOLESTR message);
-		opc_exception(const opc_exception&) = default;
+	public:
+		static constexpr std::size_t max_message_length = 256;
 
-		virtual LPCOLESTR ole_what() const;
-		HRESULT error_code() const { return this->result_; }
+		opc_exception() = delete;
+		explicit opc_exception(HRESULT res) noexcept;
+		explicit opc_exception(LPCOLESTR message) noexcept;
+		opc_exception(HRESULT res, LPCOLESTR message) noexcept;
+
+		opc_exception(const opc_exception&) noexcept = default;
+		opc_exception& operator=(const opc_exception&) noexcept = default;
+		opc_exception(opc_exception&&) noexcept = default;
+		opc_exception& operator=(opc_exception&&) noexcept = default;
+		~opc_exception() noexcept override = default;
+
+		const char* what() const noexcept override { return "opc_exception"; }
+		virtual LPCOLESTR ole_what() const noexcept { return message_.data(); }
+		HRESULT error_code() const noexcept { return result_; }
 
 	private:
-		opc_exception& operator=(const opc_exception&) = delete;
-
-		std::basic_string<OLECHAR> message_;
-		const HRESULT result_;
+		std::array<OLECHAR, max_message_length> message_{};
+		HRESULT result_ = E_FAIL;
 	};
 } // namespace opc
 
