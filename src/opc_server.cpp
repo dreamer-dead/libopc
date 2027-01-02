@@ -49,8 +49,9 @@ namespace opc
 
 	std::unique_ptr<group> da_server::add_group(LPCWSTR group_name, bool active, DWORD update_ms, FLOAT dead_band)
 	{
-		DWPRINT(L"da_server::add_group( %s, %s, %u, %f )\n", group_name, (active ? L"active" : L"inactive"), update_ms,
-		        dead_band);
+		DWPRINT(L"da_server::add_group( %ls, %ls, %lu, %f )\n", (group_name ? group_name : L"(null)"),
+		        (active ? L"active" : L"inactive"), static_cast<unsigned long>(update_ms),
+		        static_cast<double>(dead_band));
 
 		return std::make_unique<group>(group_name, active, update_ms, dead_band, opc_server_);
 	}

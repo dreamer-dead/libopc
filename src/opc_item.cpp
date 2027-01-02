@@ -38,12 +38,12 @@ namespace opc
 		HRESULT result = owner_.item_mgt()->AddItems(1, &item_def, item_details.addr(), item_result.addr());
 		if (FAILED(result))
 		{
-			DWPRINT(L"item::item( %s ) failed! HR = 0x%x\n", name, result);
+			DWPRINT(L"item::item( %ls ) failed! HR = 0x%lx\n", name, static_cast<unsigned long>(result));
 
 			throw opc_exception(result, OLESTR("Failed to add item"));
 		}
 
-		DWPRINT(L"item::item( %s ) created! hClient = 0x%X\n", name, item_def.hClient);
+		DWPRINT(L"item::item( %ls ) created! hClient = 0x%lX\n", name, static_cast<unsigned long>(item_def.hClient));
 
 		cotask_holder<BYTE> blob_holder(item_details[0].pBlob);
 		if (FAILED(item_result[0]))

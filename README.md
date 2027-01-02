@@ -40,6 +40,13 @@ cmake -S . -B build -A Win32 -DLIBOPC_BUILD_TESTS=OFF
 cmake --build build --config Release --parallel
 ```
 
+To enable debug console logging (works in both Debug and Release builds via the `LIBOPC_DEBUG_LOG` macro):
+
+```powershell
+cmake -S . -B build -A Win32 -DLIBOPC_ENABLE_DEBUG_LOG=ON
+cmake --build build --config Release --parallel
+```
+
 ## Running Tests
 
 The test suite uses GoogleTest with real Win32 COM initialization and in-process mock OPC COM objects, so no third-party OPC DA server needs to be installed.

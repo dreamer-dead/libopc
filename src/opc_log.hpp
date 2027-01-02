@@ -5,14 +5,17 @@
 #ifndef OPC_LOG_HPP
 #define OPC_LOG_HPP
 
-#if defined _DEBUG && defined _CONSOLE
-#define DEBUG_PRINT 1
-#define DPRINT printf
-#define DWPRINT wprintf
+#ifndef LIBOPC_DEBUG_LOG
+#define LIBOPC_DEBUG_LOG 0
+#endif
+
+#if LIBOPC_DEBUG_LOG
+#include <cstdio>
+#define DPRINT(...) std::printf(__VA_ARGS__)
+#define DWPRINT(...) std::wprintf(__VA_ARGS__)
 #else
-#define DEBUG_PRINT 0
-#define DPRINT (void)
-#define DWPRINT (void)
+#define DPRINT(...) ((void)0)
+#define DWPRINT(...) ((void)0)
 #endif
 
 #endif // OPC_LOG_HPP
