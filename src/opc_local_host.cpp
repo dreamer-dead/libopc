@@ -26,7 +26,7 @@ namespace opc
 			throw opc_exception(E_INVALIDARG, OLESTR("Invalid server name"));
 		}
 
-		DWPRINT(L"get_clsid( %s )\n", server_name);
+		DWPRINT(L"get_clsid( %ls )\n", server_name);
 
 		CATID impl_list[1] = {cat_id};
 		ATL::CComPtr<IEnumCLSID> enum_clsid;
@@ -48,7 +48,7 @@ namespace opc
 				throw opc_exception(res, OLESTR("Failed to get ProgId from ClassId"));
 			}
 
-			DWPRINT(L"progId = %s\n", prog_id);
+			DWPRINT(L"progId = %ls\n", prog_id.get());
 			if (lstrcmpW(prog_id.get(), server_name) == 0)
 			{
 				server_id = glist;

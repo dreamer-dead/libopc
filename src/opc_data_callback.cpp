@@ -1,11 +1,10 @@
 #include "opc_data_callback.hpp"
-#include <opc/opc_exception.hpp>
 #include "opc_log.hpp"
 #include "opc_memory.hpp"
 
 namespace
 {
-#if DEBUG_PRINT
+#if LIBOPC_DEBUG_LOG
 	void dump_clients_data(const OPCHANDLE* phClientItems, const VARIANT* pvValues, const HRESULT* pErrors,
 	                       DWORD dwCount)
 	{
@@ -13,18 +12,18 @@ namespace
 		{
 			if (SUCCEEDED(pErrors[ii]))
 			{
-				DPRINT("hClient = 0x%X", phClientItems[ii]);
+				DPRINT("hClient = 0x%lX ", static_cast<unsigned long>(phClientItems[ii]));
 
 				switch (pvValues[ii].vt)
 				{
 				case VT_R4:
-					DPRINT("%f\n", pvValues[ii].fltVal);
+					DPRINT("%f\n", static_cast<double>(pvValues[ii].fltVal));
 					break;
 				case VT_I4:
-					DPRINT("%d\n", pvValues[ii].iVal);
+					DPRINT("%ld\n", pvValues[ii].lVal);
 					break;
 				case VT_I2:
-					DPRINT("%d\n", pvValues[ii].iVal);
+					DPRINT("%d\n", static_cast<int>(pvValues[ii].iVal));
 					break;
 				case VT_I1:
 				{
@@ -39,7 +38,7 @@ namespace
 			}
 		}
 	}
-#endif // DEBUG_PRINT
+#endif // LIBOPC_DEBUG_LOG
 } // namespace
 
 namespace opc
@@ -58,10 +57,12 @@ namespace opc
 	                                         VARIANT* pvValues, WORD* pwQualities, FILETIME* pftTimeStamps,
 	                                         HRESULT* pErrors)
 	{
-#if DEBUG_PRINT
-		DPRINT("data_callback::OnDataChange( trans = %u, hGroup = 0x%X, count = %u )\n", dwTransid, hGroup, dwCount);
+#if LIBOPC_DEBUG_LOG
+		DPRINT("data_callback::OnDataChange( trans = %lu, hGroup = 0x%lX, count = %lu )\n",
+		       static_cast<unsigned long>(dwTransid), static_cast<unsigned long>(hGroup),
+		       static_cast<unsigned long>(dwCount));
 		dump_clients_data(phClientItems, pvValues, pErrors, dwCount);
-#endif // DEBUG_PRINT
+#endif // LIBOPC_DEBUG_LOG
 
 		for (DWORD ii = 0; ii < dwCount; ++ii)
 		{
@@ -76,7 +77,7 @@ namespace opc
 	                                           VARIANT* pvValues, WORD* pwQualities, FILETIME* pftTimeStamps,
 	                                           HRESULT* pErrors)
 	{
-		DPRINT(L"data_callback::OnReadComplete\n");
+		DPRINT("data_callback::OnReadComplete\n");
 
 		return S_OK;
 	}
@@ -84,14 +85,14 @@ namespace opc
 	STDMETHODIMP data_callback::OnWriteComplete(DWORD dwTransid, OPCHANDLE hGroup, HRESULT hrMastererr, DWORD dwCount,
 	                                            OPCHANDLE* pClienthandles, HRESULT* pErrors)
 	{
-		DPRINT(L"data_callback::OnWriteComplete\n");
+		DPRINT("data_callback::OnWriteComplete\n");
 
 		return S_OK;
 	}
 
 	STDMETHODIMP data_callback::OnCancelComplete(DWORD dwTransid, OPCHANDLE hGroup)
 	{
-		DPRINT(L"data_callback::OnCancelComplete\n");
+		DPRINT("data_callback::OnCancelComplete\n");
 
 		return S_OK;
 	}
@@ -103,12 +104,12 @@ namespace opc
 			return E_INVALIDARG;
 		}
 
-#if DEBUG_PRINT
+#if LIBOPC_DEBUG_LOG
 		{
 			cotask_holder<OLECHAR> str;
 			if (SUCCEEDED(StringFromIID(iid, str.addr())))
 			{
-				DWPRINT(L"data_callback::QueryInterface( %s )\n", str.get());
+				DWPRINT(L"data_callback::QueryInterface( %ls )\n", str.get());
 			}
 		}
 #endif
@@ -136,14 +137,14 @@ namespace opc
 
 	STDMETHODIMP_(ULONG) data_callback::AddRef()
 	{
-		DPRINT(L"data_callback::AddRef\n");
+		DPRINT("data_callback::AddRef\n");
 
 		return CComObjectRoot::InternalAddRef();
 	}
 
 	STDMETHODIMP_(ULONG) data_callback::Release()
 	{
-		DPRINT(L"data_callback::Release\n");
+		DPRINT("data_callback::Release\n");
 
 		const ULONG ref = CComObjectRoot::InternalRelease();
 		if (ref == 0)

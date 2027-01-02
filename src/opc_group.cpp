@@ -68,7 +68,7 @@ namespace opc
 
 	void group::enable_callback_unk(void* unk_ptr)
 	{
-		DWPRINT(L"group(%s) enable_callback()\n", name_.c_str());
+		DWPRINT(L"group(%ls) enable_callback()\n", name_.c_str());
 
 		auto* ptr = static_cast<IUnknown*>(unk_ptr);
 		if (ptr == nullptr)
@@ -96,7 +96,7 @@ namespace opc
 
 	void group::enable_callback(item_data_changed* ptr)
 	{
-		DWPRINT(L"group(%s) enable_callback()\n", name_.c_str());
+		DWPRINT(L"group(%ls) enable_callback()\n", name_.c_str());
 
 		if (ptr == nullptr)
 		{
@@ -132,7 +132,7 @@ namespace opc
 
 	void group::disable_callback()
 	{
-		DWPRINT(L"group(%s) disable_callback()\n", name_.c_str());
+		DWPRINT(L"group(%ls) disable_callback()\n", name_.c_str());
 
 		if (data_callback_)
 		{
@@ -161,7 +161,7 @@ namespace opc
 
 	item* group::add_item(LPCWSTR name, bool active)
 	{
-		DWPRINT(L"group::add_item( %s, %s )\n", name, (active ? L"active" : L"inactive"));
+		DWPRINT(L"group::add_item( %ls, %ls )\n", (name ? name : L"(null)"), (active ? L"active" : L"inactive"));
 
 		auto it = std::make_unique<item>(name, active, *this);
 		item* raw = it.get();

@@ -42,7 +42,7 @@ namespace opc
 			remote_server_info.pAuthInfo = nullptr;
 			remote_server_info.pwszName = buffer;
 
-			DWPRINT(L"make_remote_object( %s )\n", host_name);
+			DWPRINT(L"make_remote_object( %ls )\n", host_name);
 
 			MULTI_QI req_interface;
 			req_interface.pIID = &requested_interface;
@@ -54,13 +54,13 @@ namespace opc
 
 			if (FAILED(result))
 			{
-				DPRINT("Error %x\n", result);
+				DPRINT("Error %lx\n", static_cast<unsigned long>(result));
 				throw opc_exception(result, OLESTR("Failed to get remote interface"));
 			}
 
 			if (FAILED(req_interface.hr))
 			{
-				DPRINT("Interface error %x\n", req_interface.hr);
+				DPRINT("Interface error %lx\n", static_cast<unsigned long>(req_interface.hr));
 				throw opc_exception(req_interface.hr, OLESTR("Failed to query remote interface"));
 			}
 
@@ -79,7 +79,7 @@ namespace opc
 
 	remote_host::remote_host(LPCOLESTR host_name) : host_name_(detail::validate_host_name(host_name))
 	{
-		DWPRINT(L"remote_host::remote_host( %s )\n", host_name_.c_str());
+		DWPRINT(L"remote_host::remote_host( %ls )\n", host_name_.c_str());
 
 		detail::make_remote_object(host_name_.c_str(), CLSID_OpcServerList, IID_IOPCServerList, (void**)&root_);
 	}
@@ -91,7 +91,7 @@ namespace opc
 			throw opc_exception(E_INVALIDARG, OLESTR("Invalid server name"));
 		}
 
-		DWPRINT(L"get_clsid( %s )\n", server_name);
+		DWPRINT(L"get_clsid( %ls )\n", server_name);
 
 		CATID impl_list[1] = {cat_id};
 		ATL::CComPtr<IEnumCLSID> enum_clsid;
@@ -114,7 +114,7 @@ namespace opc
 				throw opc_exception(res, OLESTR("Failed to get ProgId from ClassId"));
 			}
 
-			DWPRINT(L"progId = %s\n", prog_id);
+			DWPRINT(L"progId = %ls\n", prog_id.get());
 			if (lstrcmpW(prog_id.get(), server_name) == 0)
 			{
 				res = root_->CLSIDFromProgID(prog_id.get(), &server_id);

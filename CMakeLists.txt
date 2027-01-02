@@ -15,6 +15,7 @@ endif()
 
 option(LIBOPC_BUILD_TESTS "Build libopc unit tests" ON)
 option(LIBOPC_ENABLE_CLANG_TIDY "Run clang-tidy during build" OFF)
+option(LIBOPC_ENABLE_DEBUG_LOG "Enable debug console logging" OFF)
 
 add_library(libopc STATIC
     src/idl/opccomn_i.c
@@ -44,6 +45,7 @@ target_compile_definitions(libopc
         WIN32_LEAN_AND_MEAN
     PRIVATE
         _LIB
+        $<$<BOOL:${LIBOPC_ENABLE_DEBUG_LOG}>:LIBOPC_DEBUG_LOG=1>
 )
 
 target_compile_features(libopc PUBLIC cxx_std_17)
