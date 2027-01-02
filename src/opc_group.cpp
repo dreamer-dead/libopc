@@ -2,9 +2,9 @@
 #include <utility>
 
 #include "opc_data_callback.hpp"
-#include "opc_exception.hpp"
-#include "opc_group.hpp"
-#include "opc_item.hpp"
+#include <opc/opc_exception.hpp>
+#include <opc/opc_group.hpp>
+#include <opc/opc_item.hpp>
 #include "opc_log.hpp"
 
 namespace opc

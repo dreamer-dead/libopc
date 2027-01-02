@@ -53,6 +53,7 @@
 /Release/*.*
 
 # CMake build directories
+/build/
 /build-ci/
 /build-tidy/
 /cmake-build-*/

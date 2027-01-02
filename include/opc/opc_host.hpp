@@ -17,8 +17,8 @@
 #include <windows.h>
 #include <atlbase.h>
 
-#include "OPC/opcda.h"
-#include "opc_server.hpp"
+#include <opc/idl/opcda.h>
+#include <opc/opc_server.hpp>
 
 namespace opc
 {

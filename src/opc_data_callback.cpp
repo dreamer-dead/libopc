@@ -1,5 +1,5 @@
 #include "opc_data_callback.hpp"
-#include "opc_exception.hpp"
+#include <opc/opc_exception.hpp>
 #include "opc_log.hpp"
 
 namespace

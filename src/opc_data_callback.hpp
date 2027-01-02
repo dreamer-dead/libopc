@@ -12,11 +12,11 @@
 #include <atlbase.h>
 #include <atlcom.h>
 
-#include "OPC/opccomn.h"
-#include "OPC/OpcEnum.h"
-#include "OPC/opcda.h"
+#include <opc/idl/opccomn.h>
+#include <opc/idl/OpcEnum.h>
+#include <opc/idl/opcda.h>
 
-#include "opc_group.hpp"
+#include <opc/opc_group.hpp>
 
 namespace opc
 {

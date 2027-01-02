@@ -17,9 +17,9 @@ option(LIBOPC_BUILD_TESTS "Build libopc unit tests" ON)
 option(LIBOPC_ENABLE_CLANG_TIDY "Run clang-tidy during build" OFF)
 
 add_library(libopc STATIC
-    src/opc/opccomn_i.c
-    src/opc/opcda_i.c
-    src/opc/OpcEnum_i.c
+    src/idl/opccomn_i.c
+    src/idl/opcda_i.c
+    src/idl/OpcEnum_i.c
     src/opc_client.cpp
     src/opc_data_callback.cpp
     src/opc_exception.cpp
@@ -33,6 +33,8 @@ add_library(libopc STATIC
 
 target_include_directories(libopc
     PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 

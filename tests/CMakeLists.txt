@@ -18,6 +18,11 @@ add_executable(libopc_tests
     test_opc_com.cpp
 )
 
+target_include_directories(libopc_tests
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src
+)
+
 target_link_libraries(libopc_tests
     PRIVATE
         libopc

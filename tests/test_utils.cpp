@@ -3,10 +3,10 @@
 #include <cstring>
 #include <string>
 
-#include "opc_exception.hpp"
-#include "opc_item.hpp"
+#include <opc/opc_exception.hpp>
+#include <opc/opc_item.hpp>
+#include <opc/utils/encode.hpp>
 #include "opc_memory.hpp"
-#include "utils/encode.hpp"
 
 namespace
 {

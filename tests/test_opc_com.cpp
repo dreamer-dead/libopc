@@ -11,14 +11,14 @@
 #include <atlbase.h>
 #include <ocidl.h>
 
+#include <opc/opc_exception.hpp>
+#include <opc/opc_group.hpp>
+#include <opc/opc_host.hpp>
+#include <opc/opc_item.hpp>
+#include <opc/opc_server.hpp>
 #include "opc_data_callback.hpp"
-#include "opc_exception.hpp"
-#include "opc_group.hpp"
-#include "opc_host.hpp"
-#include "opc_item.hpp"
 #include "opc_local_host.hpp"
 #include "opc_remote_host.hpp"
-#include "opc_server.hpp"
 
 namespace
 {

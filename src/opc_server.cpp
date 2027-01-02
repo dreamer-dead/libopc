@@ -1,11 +1,11 @@
 #include <memory>
 #include <utility>
 
-#include "opc_exception.hpp"
-#include "opc_group.hpp"
+#include <opc/opc_exception.hpp>
+#include <opc/opc_group.hpp>
 #include "opc_log.hpp"
 #include "opc_memory.hpp"
-#include "opc_server.hpp"
+#include <opc/opc_server.hpp>
 
 namespace opc
 {

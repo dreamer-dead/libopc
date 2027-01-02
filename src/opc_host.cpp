@@ -2,7 +2,7 @@
 #include <memory>
 #include <string>
 
-#include "opc_host.hpp"
+#include <opc/opc_host.hpp>
 #include "opc_remote_host.hpp"
 #include "opc_local_host.hpp"
 

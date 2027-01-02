@@ -24,7 +24,7 @@ jobs:
       - name: Check C++ formatting
         run: |
           clang-format --version
-          find src tests -path src/opc -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
+          find include src tests \( -path include/opc/idl -o -path src/idl \) -prune -o \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
             | xargs -0 clang-format --dry-run --Werror
 
   clang-tidy:

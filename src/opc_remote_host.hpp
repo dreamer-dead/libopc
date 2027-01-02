@@ -11,9 +11,9 @@
 
 #include <string>
 
-#include "opc_host.hpp"
+#include <opc/opc_host.hpp>
 #include <comcat.h>
-#include "OPC/OpcEnum.h"
+#include <opc/idl/OpcEnum.h>
 
 namespace opc
 {
