@@ -1,3 +1,13 @@
+/**
+ * libopc - Windows/C++ library for OPC DA COM interfaces
+ * Copyright (c) 2012-present, dreamer.dead
+ *
+ * This source code is licensed as defined by the LICENSE file found in the
+ * root directory of this source tree.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 #include <opc/opc_exception.hpp>
 #include <opc/opc_item.hpp>
 #include "opc_log.hpp"
