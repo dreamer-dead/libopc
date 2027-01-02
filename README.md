@@ -16,29 +16,27 @@ Simple Windows/C++ library for interaction with OPC servers through OPC COM inte
 
 ## Building with CMake
 
-> **Note:** The repository already contains a legacy Visual Studio solution in `build/`, so use a separate out-of-source directory such as `out/build`.
-
 Configure for 32-bit Windows (`-A Win32`):
 
 ```powershell
-cmake -S . -B out/build -A Win32
+cmake -S . -B build -A Win32
 ```
 
 Build the library (and tests by default):
 
 ```powershell
-# Release -> out/build/Release/libopc.lib
-cmake --build out/build --config Release --parallel
+# Release -> build/Release/libopc.lib
+cmake --build build --config Release --parallel
 
-# Debug -> out/build/Debug/libopcd.lib
-cmake --build out/build --config Debug --parallel
+# Debug -> build/Debug/libopcd.lib
+cmake --build build --config Debug --parallel
 ```
 
 To build only the static library without downloading or building GoogleTest:
 
 ```powershell
-cmake -S . -B out/build -A Win32 -DLIBOPC_BUILD_TESTS=OFF
-cmake --build out/build --config Release --parallel
+cmake -S . -B build -A Win32 -DLIBOPC_BUILD_TESTS=OFF
+cmake --build build --config Release --parallel
 ```
 
 ## Running Tests
@@ -48,19 +46,19 @@ The test suite uses GoogleTest with real Win32 COM initialization and in-process
 Run all tests with CTest:
 
 ```powershell
-ctest --test-dir out/build --build-config Release --output-on-failure
+ctest --test-dir build --build-config Release --output-on-failure
 ```
 
 For Debug builds:
 
 ```powershell
-ctest --test-dir out/build --build-config Debug --output-on-failure
+ctest --test-dir build --build-config Debug --output-on-failure
 ```
 
 You can also invoke the test executable directly (for example, to filter tests):
 
 ```powershell
-.\out\build\tests\Release\libopc_tests.exe --gtest_filter=DaServerTest.*
+.\build\tests\Release\libopc_tests.exe --gtest_filter=DaServerTest.*
 ```
 
 ## Code Formatting
